@@ -21,6 +21,11 @@ import {
   PersonDeleteNotice,
   PersonDeleteScope,
 } from '@/features/admin/person-delete'
+import {
+  PersonEditButton,
+  PersonEditForm,
+  PersonEditScope,
+} from '@/features/admin/person-edit'
 import { ProjectManager } from '@/features/admin/project-editor'
 import {
   createDepartmentAction,
@@ -125,66 +130,84 @@ export default async function AdminPage() {
                     userName={user.name}
                     isSelf={user.userId === admin.userId}
                   >
-                    <div className="grid items-center gap-x-8 gap-y-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19rem]">
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold [overflow-wrap:anywhere]">
-                          {user.name}
-                          <span className="ml-2 font-mono text-xs font-normal text-subtle">
-                            {user.userId}
-                          </span>
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">
-                          {user.email} · {humanise(user.accessLevel)}
-                          {user.departmentId
-                            ? ` · ${
-                                departments.find(
-                                  (department) => department.departmentId === user.departmentId,
-                                )?.name ?? ''
-                              }`
-                            : ''}
-                        </p>
-                      </div>
-
-                      <div className="min-w-0">
-                        <RoleEditor
-                          userId={user.userId}
-                          userName={user.name}
-                          roles={roleOptions}
-                          assigned={user.roleIds}
-                          active={user.status === 'active'}
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <PasswordReset userId={user.userId} userName={user.name} />
-
-                        <form action={toggleUserStatusAction}>
-                          <input type="hidden" name="userId" value={user.userId} />
-                          <input
-                            type="hidden"
-                            name="status"
-                            value={user.status === 'active' ? 'inactive' : 'active'}
-                          />
-                          {/* Said in words, not a greyed button with a hover
-                              tooltip: a phone never shows the tooltip, and an
-                              administrator who removes themselves leaves nobody
-                              able to undo it. */}
-                          {user.userId === admin.userId ? (
-                            <span className="px-2.5 text-xs text-subtle">
-                              This is you, so you cannot deactivate yourself
+                    <PersonEditScope>
+                      <div className="grid items-center gap-x-8 gap-y-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_19rem]">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold [overflow-wrap:anywhere]">
+                            {user.name}
+                            <span className="ml-2 font-mono text-xs font-normal text-subtle">
+                              {user.userId}
                             </span>
-                          ) : (
-                            <button type="submit" className={buttonClass('quiet', 'sm')}>
-                              {user.status === 'active' ? 'Deactivate' : 'Reactivate'}
-                            </button>
-                          )}
-                        </form>
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">
+                            {user.email} · {humanise(user.accessLevel)}
+                            {user.departmentId
+                              ? ` · ${
+                                  departments.find(
+                                    (department) => department.departmentId === user.departmentId,
+                                  )?.name ?? ''
+                                }`
+                              : ''}
+                          </p>
+                        </div>
 
-                        <PersonDeleteButton />
+                        <div className="min-w-0">
+                          <RoleEditor
+                            userId={user.userId}
+                            userName={user.name}
+                            roles={roleOptions}
+                            assigned={user.roleIds}
+                            active={user.status === 'active'}
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <PersonEditButton name={user.name} />
+                          <PasswordReset userId={user.userId} userName={user.name} />
+
+                          <form action={toggleUserStatusAction}>
+                            <input type="hidden" name="userId" value={user.userId} />
+                            <input
+                              type="hidden"
+                              name="status"
+                              value={user.status === 'active' ? 'inactive' : 'active'}
+                            />
+                            {/* Said in words, not a greyed button with a hover
+                                tooltip: a phone never shows the tooltip, and an
+                                administrator who removes themselves leaves nobody
+                                able to undo it. */}
+                            {user.userId === admin.userId ? (
+                              <span className="px-2.5 text-xs text-subtle">
+                                This is you, so you cannot deactivate yourself
+                              </span>
+                            ) : (
+                              <button type="submit" className={buttonClass('quiet', 'sm')}>
+                                {user.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                              </button>
+                            )}
+                          </form>
+
+                          <PersonDeleteButton />
+                        </div>
                       </div>
-                    </div>
 
-                    <PersonDeleteNotice />
+                      <PersonEditForm
+                        person={{
+                          userId: user.userId,
+                          name: user.name,
+                          email: user.email,
+                          phone: user.phone ?? '',
+                          accessLevel: user.accessLevel,
+                          departmentId: user.departmentId ?? '',
+                          teamId: user.teamId ?? '',
+                        }}
+                        isSelf={user.userId === admin.userId}
+                        departments={departments.map((d) => ({ value: d.departmentId, label: d.name }))}
+                        teams={teams.map((t) => ({ value: t.teamId, label: t.name }))}
+                      />
+
+                      <PersonDeleteNotice />
+                    </PersonEditScope>
                   </PersonDeleteScope>
                 </li>
               )

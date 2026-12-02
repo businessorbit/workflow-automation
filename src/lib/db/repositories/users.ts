@@ -98,15 +98,29 @@ export async function insertUser(doc: User): Promise<void> {
   await (await users()).insertOne(doc)
 }
 
-/** Everything about a person except their roles, status and password, each of
- * which has its own narrower path. */
+/**
+ * Everything about a person except their roles, status and password, each of
+ * which has its own narrower path.
+ *
+ * A field passed as `undefined` is removed, not stored as nothing: that is how
+ * somebody is taken out of a department, or has a phone number cleared. A
+ * field left out is not touched.
+ */
 export async function updateUserProfile(
   userId: UserId,
-  changes: Partial<Pick<User, 'name' | 'email' | 'departmentId' | 'teamId' | 'accessLevel'>>,
+  changes: Partial<
+    Pick<User, 'name' | 'email' | 'phone' | 'departmentId' | 'teamId' | 'accessLevel'>
+  >,
 ): Promise<void> {
+  const set: Record<string, unknown> = { updatedAt: new Date() }
+  const unset: Record<string, ''> = {}
+  for (const [field, value] of Object.entries(changes)) {
+    if (value === undefined) unset[field] = ''
+    else set[field] = value
+  }
   await (await users()).updateOne(
     { userId },
-    { $set: { ...changes, updatedAt: new Date() } },
+    { $set: set, ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}) },
   )
 }
 

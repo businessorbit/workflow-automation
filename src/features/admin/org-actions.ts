@@ -78,7 +78,7 @@ import { isLabelColor, type LabelColor } from '@/lib/types/label'
 import { optionalText, requiredText, tooLong } from '@/lib/validation/form-text'
 import { dateValue, emailValue, phoneValue } from '@/lib/validation/scalars'
 import { PASSWORD, TEXT_LIMITS } from '@/lib/validation/bounds'
-import { editProblem, safePhotoUrl } from './validation'
+import { editProblem, readPersonEdit, safePhotoUrl } from './validation'
 import type { AdminActionState } from './actions'
 
 const MAX_NAME = TEXT_LIMITS.name
@@ -496,32 +496,61 @@ export async function createUserAction(
   }
 }
 
-export async function updateUserProfileAction(formData: FormData): Promise<void> {
+/**
+ * Change who somebody is: name, email, phone, access level, department, team.
+ *
+ * Roles, status and password have their own narrower paths. Until this
+ * existed none of these could be changed once a person was added, and the only
+ * way to fix a mistyped email on somebody who had already worked was the
+ * database, because deleting them is refused.
+ */
+export async function updatePersonAction(
+  _previous: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
   const admin = await requireCapability('admin.manage_users')
 
-  // A void action has no way to answer, so it declines the write
-  // rather than storing a truncated version of what was sent.
-  if (tooLong(formData, PERSON_FIELDS)) return
-
   const userId = String(formData.get('userId') ?? '')
-  if (!isEntityId(userId, 'user')) return
+  if (!isEntityId(userId, 'user')) return refuse('That person could not be identified.')
 
-  const departments = new Set((await listDepartments()).map((d) => d.departmentId as string))
-  const teams = new Set((await listTeams()).map((t) => t.teamId as string))
+  const person = await findUserById(userId as UserId)
+  if (!person) return refuse('That person no longer exists.')
 
-  const accessLevel = String(formData.get('accessLevel') ?? '')
-  const validLevel = ACCESS_LEVELS.includes(accessLevel as AccessLevel)
-  // An administrator demoting themselves would leave nobody able to undo it.
-  const mayChangeLevel = validLevel && userId !== admin.userId
+  const [departments, teams] = await Promise.all([listDepartments(), listTeams()])
+  const read = readPersonEdit(formData, {
+    isSelf: userId === admin.userId,
+    currentAccessLevel: person.accessLevel,
+    departments: new Set(departments.map((d) => d.departmentId as string)),
+    teams: new Set(teams.map((t) => t.teamId as string)),
+  })
+  if (!read.ok) return refuse(read.message)
+  const edit = read.value
+
+  // The address they sign in with has to stay theirs alone.
+  if (edit.email !== person.email) {
+    const taken = await findUserByEmail(edit.email)
+    if (taken && taken.userId !== person.userId) {
+      return refuse('Somebody already signs in with that address.')
+    }
+  }
 
   await updateUserProfile(userId as UserId, {
-    ...(mayChangeLevel ? { accessLevel: accessLevel as AccessLevel } : {}),
-    departmentId: readId(formData, 'departmentId', 'department', departments) as
-      | DepartmentId
-      | undefined,
-    teamId: readId(formData, 'teamId', 'team', teams) as TeamId | undefined,
+    name: edit.name,
+    email: edit.email,
+    phone: edit.phone,
+    accessLevel: edit.accessLevel,
+    departmentId: edit.departmentId as DepartmentId | undefined,
+    teamId: edit.teamId as TeamId | undefined,
   })
   refreshed()
+
+  return {
+    ok: true,
+    message:
+      edit.email !== person.email
+        ? `${edit.name} saved. They now sign in with ${edit.email}.`
+        : `${edit.name} saved.`,
+  }
 }
 
 /**
