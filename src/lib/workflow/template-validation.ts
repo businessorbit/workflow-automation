@@ -42,7 +42,7 @@ export function validateTemplate(draft: TemplateDraft): TemplateProblem[] {
   const seen = new Set<string>()
   for (const key of keys) {
     if (seen.has(key)) {
-      problems.push({ stageKey: key, message: `Two stages share the key "${key}".` })
+      problems.push({ stageKey: key, message: `Two stages share the internal name "${key}". Give one of them a different one.` })
     }
     seen.add(key)
   }
@@ -72,7 +72,7 @@ export function validateTemplate(draft: TemplateDraft): TemplateProblem[] {
       problems.push({
         stageKey: stage.key,
         field: 'key',
-        message: `"${stage.key}" must be lower case letters, numbers and underscores, starting with a letter.`,
+        message: `The internal name "${stage.key}" must be lower case letters, numbers and underscores, starting with a letter.`,
       })
     }
     if (!stage.name.trim()) {
@@ -167,7 +167,7 @@ function duplicateKeyProblems(
       problems.push({
         stageKey: stage.key,
         field: part,
-        message: `A ${singular(part)} on "${stage.name || stage.key}" has no key.`,
+        message: `A ${singular(part)} on "${stage.name || stage.key}" has no internal name.`,
       })
       continue
     }
@@ -175,7 +175,7 @@ function duplicateKeyProblems(
       problems.push({
         stageKey: stage.key,
         field: part,
-        message: `"${stage.name || stage.key}" has two ${part} keyed "${item.key}".`,
+        message: `"${stage.name || stage.key}" has two ${part} with the internal name "${item.key}".`,
       })
     }
     seen.add(item.key)
@@ -207,7 +207,7 @@ function fieldProblems(stage: StageDefinition): TemplateProblem[] {
       problems.push({
         stageKey: stage.key,
         field: 'fields',
-        message: `Field key "${field.key}" on "${where}" must be lower case letters, numbers and underscores, starting with a letter.`,
+        message: `The internal name "${field.key}" of a field on "${where}" must be lower case letters, numbers and underscores, starting with a letter.`,
       })
     }
     if (!field.label.trim()) {
@@ -247,7 +247,7 @@ function fieldProblems(stage: StageDefinition): TemplateProblem[] {
         problems.push({
           stageKey: stage.key,
           field: part,
-          message: `${singular(part)} key "${item.key}" on "${where}" must be lower case letters, numbers and underscores, starting with a letter.`,
+          message: `The internal name "${item.key}" of a ${singular(part)} on "${where}" must be lower case letters, numbers and underscores, starting with a letter.`,
         })
       }
     }

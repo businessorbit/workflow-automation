@@ -58,6 +58,28 @@ function shorten(key: string): string {
   return (lastBreak > 0 ? cut.slice(0, lastBreak) : cut).replace(/_+$/, '')
 }
 
+/**
+ * What an internal name is, said once. It is what the rest of the workflow
+ * uses to point at a stage, field, file or checklist item, so it has to stay
+ * put once work has run, but it is written for the machine and a person
+ * should rarely need to touch it.
+ */
+const INTERNAL_NAME_HINT =
+  'Fills in from the name. Other stages use it to point here, so leave it alone once work has run.'
+
+/** Field types as a person would name them, not as the engine does. */
+const FIELD_TYPE_LABELS: Record<FieldType, string> = {
+  text: 'Short text',
+  textarea: 'Long text',
+  number: 'Number',
+  currency: 'Amount of money',
+  date: 'Date',
+  email: 'Email address',
+  phone: 'Phone number',
+  select: 'Pick from a list',
+  checkbox: 'Yes or no tick',
+}
+
 const input =
   'w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft'
 const label = 'text-xs font-medium text-muted'
@@ -93,7 +115,7 @@ export function StageForm({
             onChange={(event) => set('name', event.target.value)}
           />
         </Labelled>
-        <Labelled text="Key" hint="Used by routing. Avoid changing it once work has run.">
+        <Labelled text="Internal name" hint={INTERNAL_NAME_HINT}>
           <input
             className={`${input} font-mono`}
             value={stage.key}
@@ -129,12 +151,15 @@ export function StageForm({
           >
             {PRIORITIES.map((priority) => (
               <option key={priority} value={priority}>
-                {priority}
+                {priority.charAt(0).toUpperCase() + priority.slice(1)}
               </option>
             ))}
           </select>
         </Labelled>
-        <Labelled text="Due in (hours)">
+        <Labelled
+          text="Due in (hours)"
+          hint="Time allowed once it reaches this stage. Empty means no deadline."
+        >
           <input
             className={input}
             type="number"
@@ -145,7 +170,10 @@ export function StageForm({
             }
           />
         </Labelled>
-        <Labelled text="SLA (hours)" hint="Flags stuck work.">
+        <Labelled
+          text="Flag as stuck after (hours)"
+          hint="Still open after this long, it shows under Stuck work."
+        >
           <input
             className={input}
             type="number"
@@ -157,8 +185,8 @@ export function StageForm({
           />
         </Labelled>
         <Labelled
-          text="Completion"
-          hint="Only matters when a stage has more than one owner."
+          text="Who finishes it"
+          hint="Only matters when more than one person is given this stage."
         >
           <select
             className={input}
@@ -574,7 +602,7 @@ function FieldsEditor({
   return (
     <Part
       title="Information to collect"
-      hint="What the person filling this stage has to record."
+      hint="What the person filling this stage has to record. Later stages can use these answers."
       addLabel="Add field"
       onAdd={() =>
         onChange([
@@ -605,7 +633,8 @@ function FieldsEditor({
                 />
                 <input
                   className={`${input} max-w-44 font-mono`}
-                  placeholder="key"
+                  placeholder="Internal name"
+                  title={INTERNAL_NAME_HINT}
                   maxLength={TEXT_LIMITS.label}
                   value={field.key}
                   onChange={(event) => update(index, { ...field, key: event.target.value })}
@@ -619,7 +648,7 @@ function FieldsEditor({
                 >
                   {FIELD_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {type}
+                      {FIELD_TYPE_LABELS[type]}
                     </option>
                   ))}
                 </select>
@@ -704,7 +733,8 @@ function FilesEditor({
               />
               <input
                 className={`${input} max-w-40 font-mono`}
-                placeholder="key"
+                placeholder="Internal name"
+                title={INTERNAL_NAME_HINT}
                 maxLength={TEXT_LIMITS.label}
                 value={file.key}
                 onChange={(event) => update(index, { ...file, key: event.target.value })}
@@ -797,7 +827,7 @@ function ChecklistEditor({
               />
               <input
                 className={`${input} max-w-40`}
-                placeholder="Group"
+                placeholder="Group (optional)"
                 maxLength={TEXT_LIMITS.label}
                 value={item.group ?? ''}
                 onChange={(event) =>
@@ -806,7 +836,8 @@ function ChecklistEditor({
               />
               <input
                 className={`${input} max-w-40 font-mono`}
-                placeholder="key"
+                placeholder="Internal name"
+                title={INTERNAL_NAME_HINT}
                 maxLength={TEXT_LIMITS.label}
                 value={item.key}
                 onChange={(event) => update(index, { ...item, key: event.target.value })}

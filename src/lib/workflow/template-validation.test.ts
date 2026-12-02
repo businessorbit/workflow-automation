@@ -60,7 +60,7 @@ describe('structural problems', () => {
 
   it('reports duplicate stage keys', () => {
     const d = draft([stage({ key: 'same' }), stage({ key: 'same' })])
-    assert.ok(messages(d).some((m) => m.includes('Two stages share the key')))
+    assert.ok(messages(d).some((m) => m.includes('Two stages share the internal name')))
   })
 
   it('rejects a stage key that is not a machine key', () => {
@@ -170,16 +170,16 @@ describe('stage contents', () => {
       }),
     ])
     const found = messages(d)
-    assert.ok(found.some((m) => m.includes('two fields keyed "same"')))
-    assert.ok(found.some((m) => m.includes('two files keyed "doc"')))
-    assert.ok(found.some((m) => m.includes('two checklist keyed "check"')))
+    assert.ok(found.some((m) => m.includes('two fields with the internal name "same"')))
+    assert.ok(found.some((m) => m.includes('two files with the internal name "doc"')))
+    assert.ok(found.some((m) => m.includes('two checklist with the internal name "check"')))
   })
 
   it('reports an item with no key at all', () => {
     const d = draft([
       stage({ key: 'only', fields: [{ key: '', label: 'Nameless', type: 'text', required: false }] }),
     ])
-    assert.ok(messages(d).some((m) => m.includes('has no key')))
+    assert.ok(messages(d).some((m) => m.includes('has no internal name')))
   })
 })
 
@@ -289,7 +289,7 @@ describe('inputs somebody would be unable to answer', () => {
         fields: [{ key: 'Deal Value', label: 'Deal value', type: 'number', required: false }],
       }),
     ])
-    assert.match(messages(d)[0], /Field key "Deal Value".*lower case letters/)
+    assert.match(messages(d)[0], /internal name "Deal Value" of a field.*lower case letters/)
   })
 
   it('accepts a well-formed select', () => {
