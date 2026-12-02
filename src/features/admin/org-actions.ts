@@ -78,7 +78,7 @@ import { isLabelColor, type LabelColor } from '@/lib/types/label'
 import { optionalText, requiredText, tooLong } from '@/lib/validation/form-text'
 import { dateValue, emailValue, phoneValue } from '@/lib/validation/scalars'
 import { PASSWORD, TEXT_LIMITS } from '@/lib/validation/bounds'
-import { safePhotoUrl } from './validation'
+import { editProblem, safePhotoUrl } from './validation'
 import type { AdminActionState } from './actions'
 
 const MAX_NAME = TEXT_LIMITS.name
@@ -191,16 +191,13 @@ export async function createDepartmentAction(
   return { ok: true, message: `${name} added.` }
 }
 
-export async function updateDepartmentAction(formData: FormData): Promise<void> {
+export async function updateDepartmentAction(formData: FormData): Promise<AdminActionState> {
   await requireCapability('admin.manage_users')
 
-  // A void action has no way to answer, so it declines the write
-  // rather than storing a truncated version of what was sent.
-  if (tooLong(formData, TEXT_FIELDS)) return
+  const problem = editProblem(formData, 'department', 'departmentId')
+  if (problem) return refuse(problem)
 
-  const departmentId = String(formData.get('departmentId') ?? '')
-  if (!isEntityId(departmentId, 'department')) return
-
+  const departmentId = String(formData.get('departmentId'))
   const status = readStatus(formData)
   const name = readName(formData)
 
@@ -210,6 +207,7 @@ export async function updateDepartmentAction(formData: FormData): Promise<void> 
     ...describedChanges(formData),
   })
   refreshed()
+  return { ok: true, message: 'Department saved.' }
 }
 
 /* -------------------------------------------------------------------------
@@ -245,16 +243,13 @@ export async function createTeamAction(
   return { ok: true, message: `${name} added.` }
 }
 
-export async function updateTeamAction(formData: FormData): Promise<void> {
+export async function updateTeamAction(formData: FormData): Promise<AdminActionState> {
   await requireCapability('admin.manage_users')
 
-  // A void action has no way to answer, so it declines the write
-  // rather than storing a truncated version of what was sent.
-  if (tooLong(formData, TEXT_FIELDS)) return
+  const problem = editProblem(formData, 'team', 'teamId')
+  if (problem) return refuse(problem)
 
-  const teamId = String(formData.get('teamId') ?? '')
-  if (!isEntityId(teamId, 'team')) return
-
+  const teamId = String(formData.get('teamId'))
   const status = readStatus(formData)
   const name = readName(formData)
 
@@ -263,6 +258,7 @@ export async function updateTeamAction(formData: FormData): Promise<void> {
     ...(status ? { status } : {}),
   })
   refreshed()
+  return { ok: true, message: 'Team saved.' }
 }
 
 /* -------------------------------------------------------------------------
@@ -305,15 +301,13 @@ export async function createProjectAction(
   return { ok: true, message: `${name} added. Workflows can now be run inside it.` }
 }
 
-export async function updateProjectAction(formData: FormData): Promise<void> {
+export async function updateProjectAction(formData: FormData): Promise<AdminActionState> {
   await requireCapability('admin.manage_users')
 
-  // A void action has no way to answer, so it declines the write
-  // rather than storing a truncated version of what was sent.
-  if (tooLong(formData, TEXT_FIELDS)) return
+  const problem = editProblem(formData, 'project', 'projectId')
+  if (problem) return refuse(problem)
 
-  const projectId = String(formData.get('projectId') ?? '')
-  if (!isEntityId(projectId, 'project')) return
+  const projectId = String(formData.get('projectId'))
 
   const status = readStatus(formData)
   const name = readName(formData)
@@ -337,6 +331,7 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
       : {}),
   })
   refreshed()
+  return { ok: true, message: 'Project saved.' }
 }
 
 /** Only people who exist, so a stale form cannot add a phantom member. */
@@ -394,15 +389,13 @@ export async function createRoleAction(
   return { ok: true, message: `${name} added. Stages can now be assigned to it.` }
 }
 
-export async function updateRoleAction(formData: FormData): Promise<void> {
+export async function updateRoleAction(formData: FormData): Promise<AdminActionState> {
   await requireCapability('admin.manage_roles')
 
-  // A void action has no way to answer, so it declines the write
-  // rather than storing a truncated version of what was sent.
-  if (tooLong(formData, TEXT_FIELDS)) return
+  const problem = editProblem(formData, 'role', 'roleId')
+  if (problem) return refuse(problem)
 
-  const roleId = String(formData.get('roleId') ?? '')
-  if (!isEntityId(roleId, 'role')) return
+  const roleId = String(formData.get('roleId'))
 
   const status = readStatus(formData)
   const name = readName(formData)
@@ -415,6 +408,7 @@ export async function updateRoleAction(formData: FormData): Promise<void> {
     ...describedChanges(formData),
   })
   refreshed()
+  return { ok: true, message: 'Role saved.' }
 }
 
 /* -------------------------------------------------------------------------

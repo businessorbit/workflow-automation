@@ -58,6 +58,92 @@ function Answer({ state }: { state: AdminActionState }) {
   )
 }
 
+export type UpdateAction = (formData: FormData) => Promise<AdminActionState>
+
+/**
+ * The edit form for one record.
+ *
+ * Its own component so that each time it opens it starts with no message: a
+ * refusal from last time must not greet somebody who has just reopened it. It
+ * says "Saving…" while the save runs, stays open and says why when the save is
+ * refused, and closes only once the record has actually been stored.
+ */
+function EditForm({
+  entity,
+  label,
+  idField,
+  updateAction,
+  describable,
+  onDone,
+}: {
+  entity: OrgEntity
+  label: string
+  idField: string
+  updateAction: UpdateAction
+  describable: boolean
+  onDone: () => void
+}) {
+  const [state, save, saving] = useActionState(
+    async (_previous: AdminActionState, formData: FormData) => {
+      const result = await updateAction(formData)
+      if (result.ok) onDone()
+      return result
+    },
+    IDLE,
+  )
+
+  return (
+    <form action={save} className="space-y-3">
+      <input type="hidden" name={idField} value={entity.id} />
+
+      <label className="block space-y-1">
+        <span className="text-xs font-medium text-muted">Name</span>
+        <input
+          name="name"
+          defaultValue={entity.name}
+          required
+          maxLength={TEXT_LIMITS.name}
+          className={fieldClass}
+        />
+      </label>
+
+      {describable ? (
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-muted">What it is for</span>
+          <input
+            name="description"
+            defaultValue={entity.description ?? ''}
+            maxLength={TEXT_LIMITS.description}
+            className={fieldClass}
+          />
+        </label>
+      ) : null}
+
+      <label className="block space-y-1">
+        <span className="text-xs font-medium text-muted">Status</span>
+        <select
+          name="status"
+          defaultValue={entity.status}
+          className={`${controlClass} block w-full max-w-xs`}
+        >
+          <option value="active">Active</option>
+          <option value="inactive">Inactive: kept, but not offered</option>
+        </select>
+      </label>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" tone="primary" size="sm" disabled={saving}>
+          {saving ? 'Saving…' : `Save ${label.toLowerCase()}`}
+        </Button>
+        <Button type="button" tone="quiet" size="sm" disabled={saving} onClick={onDone}>
+          Cancel
+        </Button>
+        {state.ok === false ? <Answer state={state} /> : null}
+      </div>
+    </form>
+  )
+}
+
 function Row({
   entity,
   label,
@@ -69,7 +155,7 @@ function Row({
   entity: OrgEntity
   label: string
   idField: string
-  updateAction: (formData: FormData) => void | Promise<void>
+  updateAction: UpdateAction
   deleteAction: (
     previous: AdminActionState,
     formData: FormData,
@@ -88,70 +174,17 @@ function Row({
     IDLE,
   )
 
-  // The update action answers with nothing, so the row itself has to show it
-  // worked: it says "Saving…", then closes the form onto the refreshed record.
-  const [, save, saving] = useActionState(async (_previous: null, formData: FormData) => {
-    await updateAction(formData)
-    setEditing(false)
-    return null
-  }, null)
-
   if (editing) {
     return (
       <li className="bg-surface-sunken px-5 py-4">
-        <form action={save} className="space-y-3">
-          <input type="hidden" name={idField} value={entity.id} />
-
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-muted">Name</span>
-            <input
-              name="name"
-              defaultValue={entity.name}
-              required
-              maxLength={TEXT_LIMITS.name}
-              className={fieldClass}
-            />
-          </label>
-
-          {describable ? (
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-muted">What it is for</span>
-              <input
-                name="description"
-                defaultValue={entity.description ?? ''}
-                maxLength={TEXT_LIMITS.description}
-                className={fieldClass}
-              />
-            </label>
-          ) : null}
-
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-muted">Status</span>
-            <select
-              name="status"
-              defaultValue={entity.status}
-              className={`${controlClass} block w-full max-w-xs`}
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive: kept, but not offered</option>
-            </select>
-          </label>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" tone="primary" size="sm" disabled={saving}>
-              {saving ? 'Saving…' : `Save ${label.toLowerCase()}`}
-            </Button>
-            <Button
-              type="button"
-              tone="quiet"
-              size="sm"
-              disabled={saving}
-              onClick={() => setEditing(false)}
-            >
-              Cancel
-            </Button>
-          </div>
-        </form>
+        <EditForm
+          entity={entity}
+          label={label}
+          idField={idField}
+          updateAction={updateAction}
+          describable={describable}
+          onDone={() => setEditing(false)}
+        />
       </li>
     )
   }
@@ -241,7 +274,7 @@ export function OrgManager({
     previous: AdminActionState,
     formData: FormData,
   ) => Promise<AdminActionState>
-  updateAction: (formData: FormData) => void | Promise<void>
+  updateAction: UpdateAction
   deleteAction: (
     previous: AdminActionState,
     formData: FormData,

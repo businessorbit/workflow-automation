@@ -143,6 +143,87 @@ function PeoplePicker({
   )
 }
 
+/**
+ * The edit form for one project, its own component so each opening starts with
+ * no message. It says "Saving…" while the save runs, stays open and says why
+ * when the save is refused, and closes only once the project has been stored.
+ */
+function ProjectEditForm({
+  project,
+  people,
+  onDone,
+}: {
+  project: ProjectRow
+  people: PersonOption[]
+  onDone: () => void
+}) {
+  const [state, save, saving] = useActionState(
+    async (_previous: AdminActionState, formData: FormData) => {
+      const result = await updateProjectAction(formData)
+      if (result.ok) onDone()
+      return result
+    },
+    IDLE,
+  )
+
+  return (
+    <form action={save} className="space-y-3">
+      <input type="hidden" name="projectId" value={project.projectId} />
+
+      <label className="block space-y-1">
+        <span className="text-xs font-medium text-muted">Name</span>
+        <input
+          name="name"
+          defaultValue={project.name}
+          required
+          maxLength={TEXT_LIMITS.name}
+          className={fieldClass}
+        />
+      </label>
+
+      <label className="block space-y-1">
+        <span className="text-xs font-medium text-muted">What it is for</span>
+        <input
+          name="description"
+          defaultValue={project.description ?? ''}
+          maxLength={TEXT_LIMITS.description}
+          className={fieldClass}
+        />
+      </label>
+
+      <label className="block space-y-1">
+        <span className="text-xs font-medium text-muted">Status</span>
+        <select
+          name="status"
+          defaultValue={project.status}
+          className={`${controlClass} block w-full max-w-xs`}
+        >
+          <option value="active">Active</option>
+          <option value="inactive">Inactive: kept, but not offered</option>
+        </select>
+      </label>
+
+      <ColorPicker value={project.color} />
+
+      <PeoplePicker people={people} owner={project.ownerId} members={project.memberIds} />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" tone="primary" size="sm" disabled={saving}>
+          {saving ? 'Saving…' : 'Save project'}
+        </Button>
+        <Button type="button" tone="quiet" size="sm" disabled={saving} onClick={onDone}>
+          Cancel
+        </Button>
+        {state.ok === false ? (
+          <p role="status" className="text-xs text-status-overdue">
+            {state.message}
+          </p>
+        ) : null}
+      </div>
+    </form>
+  )
+}
+
 function ProjectRowItem({
   project,
   people,
@@ -163,76 +244,10 @@ function ProjectRowItem({
   )
   const ownerName = people.find((person) => person.value === project.ownerId)?.label
 
-  // The update action answers with nothing, so the row itself has to show it
-  // worked: it says "Saving…", then closes the form onto the refreshed record.
-  const [, save, saving] = useActionState(async (_previous: null, formData: FormData) => {
-    await updateProjectAction(formData)
-    setEditing(false)
-    return null
-  }, null)
-
   if (editing) {
     return (
       <li className="bg-surface-sunken px-5 py-4">
-        <form action={save} className="space-y-3">
-          <input type="hidden" name="projectId" value={project.projectId} />
-
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-muted">Name</span>
-            <input
-              name="name"
-              defaultValue={project.name}
-              required
-              maxLength={TEXT_LIMITS.name}
-              className={fieldClass}
-            />
-          </label>
-
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-muted">What it is for</span>
-            <input
-              name="description"
-              defaultValue={project.description ?? ''}
-              maxLength={TEXT_LIMITS.description}
-              className={fieldClass}
-            />
-          </label>
-
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-muted">Status</span>
-            <select
-              name="status"
-              defaultValue={project.status}
-              className={`${controlClass} block w-full max-w-xs`}
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive: kept, but not offered</option>
-            </select>
-          </label>
-
-          <ColorPicker value={project.color} />
-
-          <PeoplePicker
-            people={people}
-            owner={project.ownerId}
-            members={project.memberIds}
-          />
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" tone="primary" size="sm" disabled={saving}>
-              {saving ? 'Saving…' : 'Save project'}
-            </Button>
-            <Button
-              type="button"
-              tone="quiet"
-              size="sm"
-              disabled={saving}
-              onClick={() => setEditing(false)}
-            >
-              Cancel
-            </Button>
-          </div>
-        </form>
+        <ProjectEditForm project={project} people={people} onDone={() => setEditing(false)} />
       </li>
     )
   }
