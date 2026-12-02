@@ -252,6 +252,7 @@ export function TaskForm({
             <textarea
               name="comment"
               rows={3}
+              maxLength={TEXT_LIMITS.comment}
               className={fieldClass}
             />
           </label>

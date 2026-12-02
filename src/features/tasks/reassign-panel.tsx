@@ -123,13 +123,20 @@ export function ReassignPanel({
             </p>
           ) : null}
 
-          <button
-            type="submit"
-            disabled={working || selected.length === 0}
-            className={buttonClass('primary', 'md')}
-          >
-            {working ? 'Reassigning…' : 'Reassign task'}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={working || selected.length === 0}
+              className={buttonClass('primary', 'md')}
+            >
+              {working ? 'Reassigning…' : 'Reassign task'}
+            </button>
+
+            {/* The reason the button is grey, where it is seen on any screen. */}
+            {selected.length === 0 ? (
+              <span className="text-xs text-muted">Tick who should take this over.</span>
+            ) : null}
+          </div>
 
           <p className="text-xs text-subtle">
             This affects only this one task. The stage keeps the role it is

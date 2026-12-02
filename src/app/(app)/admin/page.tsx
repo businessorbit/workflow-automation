@@ -165,18 +165,19 @@ export default async function AdminPage() {
                             name="status"
                             value={user.status === 'active' ? 'inactive' : 'active'}
                           />
-                          <button
-                            type="submit"
-                            disabled={user.userId === admin.userId}
-                            title={
-                              user.userId === admin.userId
-                                ? 'You cannot deactivate your own account'
-                                : undefined
-                            }
-                            className={buttonClass('quiet', 'sm')}
-                          >
-                            {user.status === 'active' ? 'Deactivate' : 'Reactivate'}
-                          </button>
+                          {/* Said in words, not a greyed button with a hover
+                              tooltip: a phone never shows the tooltip, and an
+                              administrator who removes themselves leaves nobody
+                              able to undo it. */}
+                          {user.userId === admin.userId ? (
+                            <span className="px-2.5 text-xs text-subtle">
+                              This is you, so you cannot deactivate yourself
+                            </span>
+                          ) : (
+                            <button type="submit" className={buttonClass('quiet', 'sm')}>
+                              {user.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                            </button>
+                          )}
                         </form>
 
                         <PersonDeleteButton />

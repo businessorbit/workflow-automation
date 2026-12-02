@@ -89,6 +89,7 @@ export function StageForm({
           <input
             className={input}
             value={stage.name}
+            maxLength={TEXT_LIMITS.label}
             onChange={(event) => set('name', event.target.value)}
           />
         </Labelled>
@@ -96,6 +97,7 @@ export function StageForm({
           <input
             className={`${input} font-mono`}
             value={stage.key}
+            maxLength={TEXT_LIMITS.label}
             onChange={(event) => set('key', event.target.value)}
           />
         </Labelled>
@@ -106,6 +108,7 @@ export function StageForm({
           className={input}
           rows={3}
           value={stage.instructions ?? ''}
+          maxLength={TEXT_LIMITS.instructions}
           onChange={(event) => set('instructions', event.target.value)}
         />
       </Labelled>
@@ -795,6 +798,7 @@ function ChecklistEditor({
               <input
                 className={`${input} max-w-40`}
                 placeholder="Group"
+                maxLength={TEXT_LIMITS.label}
                 value={item.group ?? ''}
                 onChange={(event) =>
                   update(index, { ...item, group: event.target.value || undefined })

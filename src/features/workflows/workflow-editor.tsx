@@ -14,6 +14,7 @@ import { motion } from 'motion/react'
 import { DURATION, EASE } from '@/features/ui/motion'
 import { IconButton, Pill, buttonClass } from '@/features/ui/primitives'
 import { useActionState, useMemo, useState } from 'react'
+import { TEXT_LIMITS } from '@/lib/validation/bounds'
 import Link from 'next/link'
 import { StageForm } from './stage-form'
 import { useLeaveWarning } from './use-leave-warning'
@@ -146,10 +147,14 @@ export function WorkflowEditor({
   const unsaved = editable && serialised !== stored
   useLeaveWarning(unsaved)
 
+  /** The document a refusal was about, so the refusal can retire when it changes. */
+  const [refusedFor, setRefusedFor] = useState<string | null>(null)
+
   const [saveState, save, saving] = useActionState(
     async (previous: BuilderState, formData: FormData) => {
       const result = await saveWorkflowAction(previous, formData)
       if (result.ok) setStored(String(formData.get('template')))
+      setRefusedFor(result.ok ? null : String(formData.get('template')))
       return result
     },
     IDLE,
@@ -158,6 +163,7 @@ export function WorkflowEditor({
     async (previous: BuilderState, formData: FormData) => {
       const result = await publishWorkflowAction(previous, formData)
       if (result.ok) setStored(String(formData.get('template')))
+      setRefusedFor(result.ok ? null : String(formData.get('template')))
       return result
     },
     IDLE,
@@ -281,7 +287,12 @@ export function WorkflowEditor({
     if (selectedKey === removed.key) setSelectedKey(LAST)
   }
 
-  const status = [publishState, saveState].find((candidate) => candidate.ok !== null)
+  // A refusal describes the document that was sent. Once it has been edited the
+  // refusal may no longer be true, and leaving it up made a fixed workflow still
+  // read as broken, so it only shows while the document is unchanged.
+  const status = [publishState, saveState].find(
+    (candidate) => candidate.ok !== null && (candidate.ok || refusedFor === serialised),
+  )
 
   /** Open the stage a problem is on, or the list when it belongs to none. */
   const showProblem = (stageKey: string | undefined) => {
@@ -303,6 +314,7 @@ export function WorkflowEditor({
           <input
             className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
             value={name}
+            maxLength={TEXT_LIMITS.name}
             onChange={(event) => setName(event.target.value)}
             disabled={!editable}
           />
@@ -355,6 +367,7 @@ export function WorkflowEditor({
           <input
             className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
             value={description}
+            maxLength={TEXT_LIMITS.description}
             onChange={(event) => setDescription(event.target.value)}
             disabled={!editable}
           />

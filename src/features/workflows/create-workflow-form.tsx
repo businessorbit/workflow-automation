@@ -4,6 +4,7 @@
 
 import { buttonClass, controlClass } from '@/features/ui/primitives'
 import { useActionState } from 'react'
+import { TEXT_LIMITS } from '@/lib/validation/bounds'
 import { createWorkflowAction, type BuilderState } from './actions'
 import type { ProjectOption } from './workflow-editor'
 
@@ -21,6 +22,7 @@ export function CreateWorkflowForm({ projects }: { projects: ProjectOption[] }) 
         <input
           name="name"
           required
+          maxLength={TEXT_LIMITS.name}
           placeholder="Speaker Onboarding"
           className={`${controlClass} sm:w-56`}
         />
@@ -49,6 +51,7 @@ export function CreateWorkflowForm({ projects }: { projects: ProjectOption[] }) 
         </span>
         <input
           name="description"
+          maxLength={TEXT_LIMITS.description}
           placeholder="What this process is for"
           className={`${controlClass} w-full`}
         />
