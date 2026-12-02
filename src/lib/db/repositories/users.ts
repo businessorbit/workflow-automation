@@ -57,6 +57,14 @@ export async function updateUserRoles(
   )
 }
 
+/** Take a role off everybody who holds it, ahead of the role being deleted. */
+export async function removeRoleFromAllUsers(roleId: RoleId): Promise<void> {
+  await (await users()).updateMany(
+    { roleIds: roleId },
+    { $pull: { roleIds: roleId }, $set: { updatedAt: new Date() } },
+  )
+}
+
 export async function updateUserStatus(
   userId: UserId,
   status: User['status'],

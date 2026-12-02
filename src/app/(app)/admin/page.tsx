@@ -197,7 +197,7 @@ export default async function AdminPage() {
           className="lg:col-span-12"
           title="Workflow roles"
           count={roles.length}
-          description="What a stage is assigned to, and who currently holds it. The key is derived from the name and never changes, because templates refer to it."
+          description="A workflow role is a job title that workflow steps are given to, such as Content writer or COO. Whoever holds the role receives that step's work. Deleting a role takes it off the people who hold it; it is refused only while a workflow step still uses it."
         >
           <OrgManager
             label="Role"

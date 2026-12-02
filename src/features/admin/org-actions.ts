@@ -53,6 +53,7 @@ import {
   insertUser,
   listUsers,
   deleteUser,
+  removeRoleFromAllUsers,
   updateUserPassword,
   updateUserProfile,
 } from '@/lib/db/repositories/users'
@@ -683,13 +684,24 @@ export async function deleteRoleAction(
   ])
   const name = roles.find((r) => r.roleId === roleId)?.name ?? 'It'
 
-  const uses = roleUses(roleId, { users, templates })
+  // Who holds a role is an assignment the admin can change, not history, so
+  // holders do not block deletion: they are released below. Only a workflow
+  // that routes to the role blocks it, since that would stop routing.
+  const uses = roleUses(roleId, { users: [], templates })
 
   if (uses.length > 0) return blocked(name, uses)
 
+  const holders = users.filter((user) => user.roleIds.includes(roleId as RoleId)).length
+  await removeRoleFromAllUsers(roleId as RoleId)
   await deleteRole(roleId as RoleId)
   refreshed()
-  return { ok: true, message: `${name} deleted.` }
+  return {
+    ok: true,
+    message:
+      holders > 0
+        ? `${name} deleted and removed from ${holders} ${holders === 1 ? 'person' : 'people'}.`
+        : `${name} deleted.`,
+  }
 }
 
 /**

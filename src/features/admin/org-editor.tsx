@@ -88,10 +88,18 @@ function Row({
     IDLE,
   )
 
+  // The update action answers with nothing, so the row itself has to show it
+  // worked: it says "Saving…", then closes the form onto the refreshed record.
+  const [, save, saving] = useActionState(async (_previous: null, formData: FormData) => {
+    await updateAction(formData)
+    setEditing(false)
+    return null
+  }, null)
+
   if (editing) {
     return (
       <li className="bg-surface-sunken px-5 py-4">
-        <form action={updateAction} className="space-y-3">
+        <form action={save} className="space-y-3">
           <input type="hidden" name={idField} value={entity.id} />
 
           <label className="block space-y-1">
@@ -130,10 +138,16 @@ function Row({
           </label>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" tone="primary" size="sm">
-              Save {label.toLowerCase()}
+            <Button type="submit" tone="primary" size="sm" disabled={saving}>
+              {saving ? 'Saving…' : `Save ${label.toLowerCase()}`}
             </Button>
-            <Button type="button" tone="quiet" size="sm" onClick={() => setEditing(false)}>
+            <Button
+              type="button"
+              tone="quiet"
+              size="sm"
+              disabled={saving}
+              onClick={() => setEditing(false)}
+            >
               Cancel
             </Button>
           </div>
