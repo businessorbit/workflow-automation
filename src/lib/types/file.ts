@@ -24,6 +24,11 @@ export interface FileRecord {
   version: number
   /** Opaque storage locator. Local path today, object key later. */
   storageKey: string
+  /**
+   * Set when this record is a pasted link rather than stored bytes. Then
+   * `storageKey` is empty and `sizeBytes` is 0.
+   */
+  url?: string
 
   /** Set when an approver marks this the final approved file (spec §30). */
   isFinalApproved: boolean

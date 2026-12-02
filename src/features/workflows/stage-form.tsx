@@ -14,6 +14,7 @@ import type {
   ChecklistItemDefinition,
   FieldDefinition,
   FieldType,
+  FileAcceptance,
   RequiredFileDefinition,
   StageCondition,
   StageDefinition,
@@ -21,6 +22,7 @@ import type {
 import type { RoleId } from '@/lib/types/ids'
 import { FIELD_TYPES } from '@/lib/types/workflow'
 import { PRIORITIES } from '@/lib/types/status'
+import { TEXT_LIMITS } from '@/lib/validation/bounds'
 
 /**
  * Derive a machine key from a label.
@@ -30,13 +32,30 @@ import { PRIORITIES } from '@/lib/types/status'
  * underneath them.
  */
 function deriveKey(label: string, placeholder: string, current: string): string {
-  if (current !== placeholder) return current
+  // A key past the limit can only have been derived from a very long label and
+  // could never be saved, so it is rebuilt rather than kept. Short keys that
+  // somebody set stay as they are.
+  if (current !== placeholder && current.length <= TEXT_LIMITS.label) return current
   const derived = label
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .replace(/^([0-9])/, 'item_$1')
-  return derived || placeholder
+  return shorten(derived) || placeholder
+}
+
+/** How long a key built from a label may be. The hard limit is higher. */
+const MAX_DERIVED_KEY = 40
+
+/**
+ * Keys are for the machine, so a short one is enough. Cut at a word boundary
+ * where there is one, so it does not end mid-word.
+ */
+function shorten(key: string): string {
+  if (key.length <= MAX_DERIVED_KEY) return key
+  const cut = key.slice(0, MAX_DERIVED_KEY)
+  const lastBreak = cut.lastIndexOf('_')
+  return (lastBreak > 0 ? cut.slice(0, lastBreak) : cut).replace(/_+$/, '')
 }
 
 const input =
@@ -571,6 +590,7 @@ function FieldsEditor({
                 <input
                   className={input}
                   placeholder="Label"
+                  maxLength={TEXT_LIMITS.label}
                   value={field.label}
                   onChange={(event) =>
                     update(index, {
@@ -583,6 +603,7 @@ function FieldsEditor({
                 <input
                   className={`${input} max-w-44 font-mono`}
                   placeholder="key"
+                  maxLength={TEXT_LIMITS.label}
                   value={field.key}
                   onChange={(event) => update(index, { ...field, key: event.target.value })}
                 />
@@ -650,7 +671,7 @@ function FilesEditor({
   return (
     <Part
       title="Files"
-      hint="A required file blocks completion until it is uploaded."
+      hint="A required file blocks completion until it is uploaded or, if the file accepts links, linked."
       addLabel="Add file"
       onAdd={() =>
         onChange([
@@ -668,6 +689,7 @@ function FilesEditor({
               <input
                 className={input}
                 placeholder="Label"
+                maxLength={TEXT_LIMITS.label}
                 value={file.label}
                 onChange={(event) =>
                   update(index, {
@@ -680,12 +702,26 @@ function FilesEditor({
               <input
                 className={`${input} max-w-40 font-mono`}
                 placeholder="key"
+                maxLength={TEXT_LIMITS.label}
                 value={file.key}
                 onChange={(event) => update(index, { ...file, key: event.target.value })}
               />
+              <select
+                className={`${input} max-w-36`}
+                aria-label="What this accepts"
+                value={file.accepts ?? 'file'}
+                onChange={(event) =>
+                  update(index, { ...file, accepts: event.target.value as FileAcceptance })
+                }
+              >
+                <option value="file">Upload</option>
+                <option value="link">Link</option>
+                <option value="either">Upload or link</option>
+              </select>
               <input
                 className={`${input} max-w-44`}
                 placeholder="pdf, docx"
+                disabled={file.accepts === 'link'}
                 value={(file.acceptedExtensions ?? []).join(', ')}
                 onChange={(event) =>
                   update(index, {
@@ -746,6 +782,7 @@ function ChecklistEditor({
               <input
                 className={input}
                 placeholder="What to check"
+                maxLength={TEXT_LIMITS.label}
                 value={item.label}
                 onChange={(event) =>
                   update(index, {
@@ -766,6 +803,7 @@ function ChecklistEditor({
               <input
                 className={`${input} max-w-40 font-mono`}
                 placeholder="key"
+                maxLength={TEXT_LIMITS.label}
                 value={item.key}
                 onChange={(event) => update(index, { ...item, key: event.target.value })}
               />

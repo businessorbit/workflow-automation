@@ -22,6 +22,7 @@ import {
   type OperationOutcome,
 } from '@/lib/workflow/service'
 import { FileRejected, storeFile } from '@/lib/files/storage'
+import { acceptsFile, acceptsLink, parseLink } from '@/lib/files/link'
 import {
   readAssignees,
   readFileId,
@@ -122,11 +123,6 @@ export async function uploadFileAction(
   const taskId = readTaskId(formData)
   if (!taskId) return refuse('task_not_found', 'That task could not be identified.')
 
-  const file = formData.get('file')
-  if (!(file instanceof File) || file.size === 0) {
-    return refuse('no_file', 'Choose a file to upload.')
-  }
-
   const loaded = await loadTaskContext(taskId)
   if (!loaded) return refuse('task_not_found', 'That task no longer exists.')
   if (!loaded.task.assignees.includes(user.userId)) {
@@ -140,16 +136,49 @@ export async function uploadFileAction(
   const slot = stage?.files.find((candidate) => candidate.key === slotKeyRaw)
   const slotKey = slot?.key
 
-  let stored
-  try {
-    stored = await storeFile({
-      instanceId: loaded.instance.instanceId,
-      file,
-      allowedExtensions: slot?.acceptedExtensions,
-    })
-  } catch (error) {
-    if (error instanceof FileRejected) return refuse('file_rejected', error.message)
-    throw error
+  // A link and a file are two ways to answer the same slot. Which are allowed
+  // is the template's say, decided here and not by what the form showed.
+  const linkText = String(formData.get('link') ?? '').trim()
+  const file = formData.get('file')
+  const hasFile = file instanceof File && file.size > 0
+
+  let record: { name: string; mimeType: string; sizeBytes: number; storageKey: string; url?: string }
+
+  if (linkText && !hasFile) {
+    if (!slot || !acceptsLink(slot.accepts)) {
+      return refuse('link_not_accepted', 'This file has to be uploaded, not linked.')
+    }
+    const parsed = parseLink(linkText)
+    if (!parsed.ok) return refuse('bad_link', parsed.message)
+    record = {
+      name: parsed.name,
+      mimeType: 'text/uri-list',
+      sizeBytes: 0,
+      storageKey: '',
+      url: parsed.url,
+    }
+  } else {
+    if (!hasFile) return refuse('no_file', 'Choose a file to upload or paste a link.')
+    if (slot && !acceptsFile(slot.accepts)) {
+      return refuse('file_not_accepted', 'This one is added as a link, not an upload.')
+    }
+    let stored
+    try {
+      stored = await storeFile({
+        instanceId: loaded.instance.instanceId,
+        file,
+        allowedExtensions: slot?.acceptedExtensions,
+      })
+    } catch (error) {
+      if (error instanceof FileRejected) return refuse('file_rejected', error.message)
+      throw error
+    }
+    record = {
+      name: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      sizeBytes: stored.sizeBytes,
+      storageKey: stored.storageKey,
+    }
   }
 
   const fileId = await nextId('file')
@@ -162,11 +191,8 @@ export async function uploadFileAction(
     taskId,
     stageKey: loaded.task.stageKey,
     slotKey,
-    name: file.name,
-    mimeType: file.type || 'application/octet-stream',
-    sizeBytes: stored.sizeBytes,
+    ...record,
     version,
-    storageKey: stored.storageKey,
     isFinalApproved: false,
     uploadedBy: user.userId,
     uploadedAt: new Date(),

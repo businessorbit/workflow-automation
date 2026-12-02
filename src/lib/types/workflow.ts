@@ -39,10 +39,15 @@ export interface FieldDefinition {
   options?: string[]
 }
 
+/** What may satisfy a file slot: an upload, a pasted link, or either. */
+export type FileAcceptance = 'file' | 'link' | 'either'
+
 export interface RequiredFileDefinition {
   key: string
   label: string
   required: boolean
+  /** Absent means uploads only, which is what every existing template has. */
+  accepts?: FileAcceptance
   /** Accepted extensions, e.g. `['pdf', 'docx']`. Empty means any (spec §39). */
   acceptedExtensions?: string[]
 }

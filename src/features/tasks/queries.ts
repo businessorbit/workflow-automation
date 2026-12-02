@@ -56,6 +56,8 @@ export interface TaskFileRow {
   version: number
   slotKey?: string
   sizeBytes: number
+  /** Set when this is a pasted link rather than a stored file. */
+  url?: string
   uploadedByName: string
   uploadedAt: Date
   isFinalApproved: boolean
@@ -268,6 +270,7 @@ export async function getTaskDetail(
       version: file.version,
       slotKey: file.slotKey,
       sizeBytes: file.sizeBytes,
+      url: file.url,
       uploadedByName: nameOf(file.uploadedBy),
       uploadedAt: file.uploadedAt,
       isFinalApproved: file.isFinalApproved,

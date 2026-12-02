@@ -42,6 +42,10 @@ export async function GET(
     return new NextResponse('Not found', { status: 404 })
   }
 
+  // A pasted link has no bytes here. The check above already decided this
+  // viewer may see it; the address was validated as http(s) when it was saved.
+  if (file.url) return NextResponse.redirect(file.url, 302)
+
   try {
     const bytes = await readStoredFile(file.storageKey)
     // The type comes from the file's extension, not from `file.mimeType`: that

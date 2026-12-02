@@ -81,6 +81,7 @@ const fileSchema = z.object({
   key,
   label,
   required: z.boolean(),
+  accepts: z.enum(['file', 'link', 'either']).optional(),
   acceptedExtensions: z.array(z.string().max(16)).max(30).optional(),
 })
 

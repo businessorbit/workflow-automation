@@ -8,7 +8,8 @@
  */
 
 import { buttonClass, controlClass } from '@/features/ui/primitives'
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
+import { MAX_LINK_LENGTH, acceptsFile, acceptsLink } from '@/lib/files/link'
 import { uploadFileAction, type TaskActionState } from './actions'
 import type { TaskFileRow } from './queries'
 import type { RequiredFileDefinition } from '@/lib/types/workflow'
@@ -27,6 +28,11 @@ export function FilePanel({
   canUpload: boolean
 }) {
   const [state, upload, uploading] = useActionState(uploadFileAction, IDLE)
+  const [slotKey, setSlotKey] = useState(slots[0]?.key ?? '')
+  const chosen = slots.find((slot) => slot.key === slotKey) ?? slots[0]
+  // With no slots defined the form is a plain upload, as it always was.
+  const takesFile = chosen ? acceptsFile(chosen.accepts) : true
+  const takesLink = chosen ? acceptsLink(chosen.accepts) : false
 
   return (
     <section className="panel rounded-2xl border border-border bg-surface">
@@ -42,7 +48,8 @@ export function FilePanel({
             <li key={file.fileId} className="flex items-center gap-3 px-5 py-3">
               <span className="min-w-0 flex-1">
                 <a
-                  href={`/api/files/${file.fileId}`}
+                  href={file.url ?? `/api/files/${file.fileId}`}
+                  {...(file.url ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   className="block truncate text-sm text-accent underline-offset-4 hover:underline"
                 >
                   {file.name}
@@ -54,7 +61,7 @@ export function FilePanel({
                     month: 'short',
                   })}
                   {' · '}
-                  {Math.max(1, Math.round(file.sizeBytes / 1024))} KB
+                  {file.url ? 'Link' : `${Math.max(1, Math.round(file.sizeBytes / 1024))} KB`}
                 </span>
               </span>
               {file.isFinalApproved ? (
@@ -78,7 +85,8 @@ export function FilePanel({
               </span>
               <select
                 name="slotKey"
-                defaultValue={slots[0]?.key ?? ''}
+                value={slotKey}
+                onChange={(event) => setSlotKey(event.target.value)}
                 className={controlClass}
               >
                 {slots.map((slot) => (
@@ -91,12 +99,30 @@ export function FilePanel({
             </label>
           ) : null}
 
-          <input
-            type="file"
-            name="file"
-            required
-            className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium"
-          />
+          {takesFile ? (
+            <input
+              type="file"
+              name="file"
+              required={!takesLink}
+              className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium"
+            />
+          ) : null}
+
+          {takesFile && takesLink ? (
+            <p className="text-xs text-subtle">or paste a link instead</p>
+          ) : null}
+
+          {takesLink ? (
+            <input
+              type="url"
+              name="link"
+              required={!takesFile}
+              placeholder="https://"
+              maxLength={MAX_LINK_LENGTH}
+              aria-label="Link"
+              className={`${controlClass} w-full`}
+            />
+          ) : null}
 
           {state.ok === false ? (
             <p role="alert" className="text-sm text-status-overdue">
@@ -109,7 +135,7 @@ export function FilePanel({
             disabled={uploading}
             className={buttonClass('secondary', 'md')}
           >
-            {uploading ? 'Uploading…' : 'Upload file'}
+            {uploading ? 'Saving…' : takesFile ? 'Upload file' : 'Add link'}
           </button>
         </form>
       ) : null}
