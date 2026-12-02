@@ -58,7 +58,23 @@ function Answer({ state }: { state: AdminActionState }) {
   )
 }
 
-export type UpdateAction = (formData: FormData) => Promise<AdminActionState>
+/**
+ * What deleting each kind of record does and what stops it, in that kind's own
+ * terms. One shared sentence could not be right for all of them: a role lets go
+ * of the people who hold it, where a department refuses while anybody is in it.
+ * Keyed by the label the list is given.
+ */
+const DELETE_NOTES: Record<string, string> = {
+  Department:
+    'This removes it for good. It is refused while any person, team or workflow still belongs to it. Set it inactive instead to retire it.',
+  Team: 'This removes it for good. It is refused while anybody is still in it. Set it inactive instead to retire it.',
+  Role: 'This removes the role for good and takes it off the people who hold it. It is refused while a workflow step still sends work to it. Set it inactive instead to keep it without offering it.',
+}
+
+const DELETE_NOTE_FALLBACK =
+  'This removes it for good. If something still depends on it you will be told what, and nothing is deleted.'
+
+export type UpdateAction =(formData: FormData) => Promise<AdminActionState>
 
 /**
  * The edit form for one record.
@@ -246,8 +262,7 @@ function Row({
         action={remove}
         fields={<input type="hidden" name={idField} value={entity.id} />}
       >
-        This removes it for good. If anything still points at it, you will be told
-        what, and nothing is deleted.
+        {DELETE_NOTES[label] ?? DELETE_NOTE_FALLBACK}
       </ConfirmDialog>
     </li>
   )
