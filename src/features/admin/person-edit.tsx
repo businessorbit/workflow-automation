@@ -11,7 +11,8 @@
  * so the two share state through a scope wrapped round the row.
  */
 
-import { createContext, useActionState, useContext, useState } from 'react'
+import { createContext, useContext, useState } from 'react'
+import { useKeptForm } from '@/features/ui/use-kept-form'
 import { Pencil } from 'lucide-react'
 import { TEXT_LIMITS } from '@/lib/validation/bounds'
 import { Button, IconButton, controlClass, fieldClass } from '@/features/ui/primitives'
@@ -121,18 +122,15 @@ function EditForm({
   teams: PlacementOption[]
   onDone: () => void
 }) {
-  const [state, save, saving] = useActionState(
-    async (previous: AdminActionState, formData: FormData) => {
-      const result = await updatePersonAction(previous, formData)
-      if (result.ok) onDone()
-      return result
-    },
-    IDLE,
-  )
+  const {
+    state,
+    pending: saving,
+    formProps,
+  } = useKeptForm(updatePersonAction, IDLE, { onSuccess: onDone })
 
   return (
     <form
-      action={save}
+      {...formProps}
       className="mt-3 space-y-3 rounded-lg border border-border bg-surface-sunken px-4 py-4"
     >
       <input type="hidden" name="userId" value={person.userId} />

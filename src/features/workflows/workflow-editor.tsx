@@ -560,7 +560,7 @@ export function WorkflowEditor({
                 onMakeInitial={() => setInitialStageKey(stage.key)}
               />
             ) : (
-              <ReadOnlyStage stage={stage} />
+              <ReadOnlyStage stage={stage} stages={stages} />
             )
           ) : (
             <p className="text-sm text-muted">Add a stage to begin.</p>
@@ -680,11 +680,27 @@ export function WorkflowEditor({
 }
 
 
-function ReadOnlyStage({ stage }: { stage: StageDefinition }) {
+/**
+ * A stage as it reads on a published version.
+ *
+ * Says the same words as the editor, so a person who has seen one has seen the
+ * other, and names the stages a stage points at: it used to print their
+ * internal names, which is what `stage_2` is and not what anybody calls it.
+ */
+function ReadOnlyStage({
+  stage,
+  stages,
+}: {
+  stage: StageDefinition
+  stages: StageDefinition[]
+}) {
+  const nameOfStage = (key: string | null | undefined) =>
+    stages.find((candidate) => candidate.key === key)?.name || key || ''
+
   return (
     <dl className="grid gap-x-10 gap-y-5 text-sm sm:grid-cols-2">
       <Row label="Stage">{stage.name}</Row>
-      <Row label="Key">
+      <Row label="Internal name">
         <span className="font-mono text-xs">{stage.key}</span>
       </Row>
       {stage.instructions ? (
@@ -692,20 +708,24 @@ function ReadOnlyStage({ stage }: { stage: StageDefinition }) {
           {stage.instructions}
         </Row>
       ) : null}
-      <Row label="Completion">
-        {stage.completionRule === 'all' ? 'Everyone must finish' : 'Either owner finishes it'}
+      <Row label="Who finishes it">
+        {stage.completionRule === 'all' ? 'Everyone must finish' : 'Either one finishes it'}
       </Row>
       <Row label="Priority">
         <span className="capitalize">{stage.priority}</span>
       </Row>
       {stage.dueInHours ? <Row label="Due in">{stage.dueInHours} hours</Row> : null}
-      {stage.slaHours ? <Row label="SLA">{stage.slaHours} hours</Row> : null}
+      {stage.slaHours ? (
+        <Row label="Flag as stuck after">{stage.slaHours} hours</Row>
+      ) : null}
       <Row label="Approval">
         {stage.requiresApproval
-          ? `Yes, rejections go to ${stage.rejectTargetStageKey}`
+          ? `Yes, rejected work goes to ${nameOfStage(stage.rejectTargetStageKey)}`
           : 'No'}
       </Row>
-      <Row label="Continues to">{stage.nextStageKey ?? 'Finishes the workflow'}</Row>
+      <Row label="Continues to">
+        {stage.nextStageKey ? nameOfStage(stage.nextStageKey) : 'Finishes the workflow'}
+      </Row>
       <Row label="Collects">
         {stage.fields.length} field{stage.fields.length === 1 ? '' : 's'},{' '}
         {stage.files.length} file{stage.files.length === 1 ? '' : 's'},{' '}

@@ -15,6 +15,7 @@
  */
 
 import { useActionState, useState } from 'react'
+import { useKeptForm } from '@/features/ui/use-kept-form'
 import { TEXT_LIMITS } from '@/lib/validation/bounds'
 import { Pencil, Trash2, TriangleAlert } from 'lucide-react'
 import { ConfirmDialog } from '@/features/ui/confirm-dialog'
@@ -99,17 +100,16 @@ function EditForm({
   describable: boolean
   onDone: () => void
 }) {
-  const [state, save, saving] = useActionState(
-    async (_previous: AdminActionState, formData: FormData) => {
-      const result = await updateAction(formData)
-      if (result.ok) onDone()
-      return result
-    },
-    IDLE,
-  )
+  const {
+    state,
+    pending: saving,
+    formProps,
+  } = useKeptForm((_previous: AdminActionState, formData: FormData) => updateAction(formData), IDLE, {
+    onSuccess: onDone,
+  })
 
   return (
-    <form action={save} className="space-y-3">
+    <form {...formProps} className="space-y-3">
       <input type="hidden" name={idField} value={entity.id} />
 
       <label className="block space-y-1">
@@ -300,7 +300,11 @@ export function OrgManager({
   columns?: boolean
   hint?: string
 }) {
-  const [state, create, creating] = useActionState(createAction, IDLE)
+  const {
+    state,
+    pending: creating,
+    formProps: createFormProps,
+  } = useKeptForm(createAction, IDLE, { resetOnSuccess: true })
 
   return (
     <div className="flex min-h-full flex-1 flex-col divide-y divide-border">
@@ -336,7 +340,7 @@ export function OrgManager({
         </ul>
       </div>
 
-      <form action={create} className="space-y-3 bg-surface-sunken px-5 py-4">
+      <form {...createFormProps} className="space-y-3 bg-surface-sunken px-5 py-4">
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-48 flex-1 space-y-1">
             <span className="text-xs font-medium text-muted">New {label.toLowerCase()}</span>

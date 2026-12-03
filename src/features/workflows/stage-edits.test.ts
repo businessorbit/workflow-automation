@@ -100,6 +100,18 @@ describe('describeRemoval', () => {
     assert.equal(describeRemoval(withSource, { ...withSource, assignees: [] }), 'an assignee')
   })
 
+  it('shortens a very long label so the message stays short', () => {
+    const long = {
+      key: 'k',
+      label: 'The speed of white slide content must match the speed of the narration across the whole episode',
+      required: true,
+    }
+    const before = stage('a', { checklist: [long] })
+    const said = describeRemoval(before, { ...before, checklist: [] })
+    assert.equal(said, 'the checklist item "The speed of white slide content must…"')
+    assert.ok((said ?? '').length < 70)
+  })
+
   it('names a condition, including when the last one clears the list', () => {
     const condition = { fieldKey: 'x', operator: 'eq', value: 'y' } as const
     const before = stage('a', { conditions: [condition] })

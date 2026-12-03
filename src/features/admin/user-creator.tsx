@@ -8,7 +8,8 @@
  * conflating the two is the mistake people reliably make.
  */
 
-import { useActionState, useState } from 'react'
+import { useState } from 'react'
+import { useKeptForm } from '@/features/ui/use-kept-form'
 import { DATE_LIMITS, PASSWORD, TEXT_LIMITS } from '@/lib/validation/bounds'
 import {
   Button,
@@ -34,7 +35,11 @@ export function UserCreator({
   teams: Option[]
   roles: Option[]
 }) {
-  const [state, create, creating] = useActionState(createUserAction, IDLE)
+  const {
+    state,
+    pending: creating,
+    formProps,
+  } = useKeptForm(createUserAction, IDLE, { resetOnSuccess: true })
   const [open, setOpen] = useState(false)
 
   if (!open) {
@@ -48,7 +53,7 @@ export function UserCreator({
   }
 
   return (
-    <form action={create} className="space-y-3 bg-surface-sunken px-5 py-4">
+    <form {...formProps} className="space-y-3 bg-surface-sunken px-5 py-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1">
           <span className="text-xs font-medium text-muted">Name</span>

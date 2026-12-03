@@ -96,9 +96,21 @@ const PARTS: {
   { read: (s) => s.conditions ?? [], noun: 'condition', article: 'a', name: () => '' },
 ]
 
+/**
+ * How much of an item's name goes into the message. A label can run to 120
+ * characters, and quoted whole it filled three lines beside the Save button.
+ */
+const MAX_NAME_IN_MESSAGE = 40
+
 function nameOf(item: unknown): string {
   const named = item as Named
-  return (named.label || named.key || '').trim()
+  const text = (named.label || named.key || '').trim()
+  if (text.length <= MAX_NAME_IN_MESSAGE) return text
+
+  // Cut at a word where there is one, so it does not stop mid-word.
+  const cut = text.slice(0, MAX_NAME_IN_MESSAGE)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > MAX_NAME_IN_MESSAGE / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
 }
 
 /**

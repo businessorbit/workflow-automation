@@ -10,6 +10,7 @@
  */
 
 import { useActionState, useState } from 'react'
+import { useKeptForm } from '@/features/ui/use-kept-form'
 import { TEXT_LIMITS } from '@/lib/validation/bounds'
 import { Pencil, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '@/features/ui/confirm-dialog'
@@ -157,17 +158,16 @@ function ProjectEditForm({
   people: PersonOption[]
   onDone: () => void
 }) {
-  const [state, save, saving] = useActionState(
-    async (_previous: AdminActionState, formData: FormData) => {
-      const result = await updateProjectAction(formData)
-      if (result.ok) onDone()
-      return result
-    },
-    IDLE,
-  )
+  const {
+    state,
+    pending: saving,
+    formProps,
+  } = useKeptForm((_previous: AdminActionState, formData: FormData) => updateProjectAction(formData), IDLE, {
+    onSuccess: onDone,
+  })
 
   return (
-    <form action={save} className="space-y-3">
+    <form {...formProps} className="space-y-3">
       <input type="hidden" name="projectId" value={project.projectId} />
 
       <label className="block space-y-1">
@@ -312,7 +312,11 @@ export function ProjectManager({
   projects: ProjectRow[]
   people: PersonOption[]
 }) {
-  const [state, create, creating] = useActionState(createProjectAction, IDLE)
+  const {
+    state,
+    pending: creating,
+    formProps: createFormProps,
+  } = useKeptForm(createProjectAction, IDLE, { resetOnSuccess: true })
   const [adding, setAdding] = useState(false)
 
   return (
@@ -328,7 +332,7 @@ export function ProjectManager({
 
       <div className="bg-surface-sunken px-5 py-4">
         {adding ? (
-          <form action={create} className="space-y-3">
+          <form {...createFormProps} className="space-y-3">
             <label className="block space-y-1">
               <span className="text-xs font-medium text-muted">New project</span>
               <input

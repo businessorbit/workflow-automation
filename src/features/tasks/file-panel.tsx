@@ -8,7 +8,8 @@
  */
 
 import { buttonClass, controlClass } from '@/features/ui/primitives'
-import { useActionState, useState } from 'react'
+import { useState } from 'react'
+import { useKeptForm } from '@/features/ui/use-kept-form'
 import { MAX_LINK_LENGTH, acceptsFile, acceptsLink } from '@/lib/files/link'
 import { uploadFileAction, type TaskActionState } from './actions'
 import type { TaskFileRow } from './queries'
@@ -27,7 +28,11 @@ export function FilePanel({
   files: TaskFileRow[]
   canUpload: boolean
 }) {
-  const [state, upload, uploading] = useActionState(uploadFileAction, IDLE)
+  const {
+    state,
+    pending: uploading,
+    formProps,
+  } = useKeptForm(uploadFileAction, IDLE, { resetOnSuccess: true })
   const [slotKey, setSlotKey] = useState(slots[0]?.key ?? '')
   const chosen = slots.find((slot) => slot.key === slotKey) ?? slots[0]
   // With no slots defined the form is a plain upload, as it always was.
@@ -75,7 +80,7 @@ export function FilePanel({
       )}
 
       {canUpload ? (
-        <form action={upload} className="space-y-3 border-t border-border px-5 py-4">
+        <form {...formProps} className="space-y-3 border-t border-border px-5 py-4">
           <input type="hidden" name="taskId" value={taskId} />
 
           {slots.length > 0 ? (
@@ -135,7 +140,13 @@ export function FilePanel({
             disabled={uploading}
             className={buttonClass('secondary', 'md')}
           >
-            {uploading ? 'Saving…' : takesFile ? 'Upload file' : 'Add link'}
+            {uploading
+              ? 'Saving…'
+              : takesFile && takesLink
+                ? 'Add'
+                : takesFile
+                  ? 'Upload file'
+                  : 'Add link'}
           </button>
         </form>
       ) : null}

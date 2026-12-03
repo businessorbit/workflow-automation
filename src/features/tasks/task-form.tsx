@@ -277,7 +277,7 @@ export function TaskForm({
 
       {missingFiles.length > 0 ? (
         <p className="text-xs text-muted">
-          Still needed: {missingFiles.join(', ')}. Upload using the files panel.
+          Still needed: {missingFiles.join(', ')}. Add using the files panel.
         </p>
       ) : null}
 
