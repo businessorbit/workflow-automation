@@ -97,6 +97,41 @@ Vercel Pro, where `*/15 * * * *` simply works.
 
 ---
 
+### Live notifications
+
+The bell and the notifications list update without a reload. The browser holds
+a WebSocket to `GET /api/notifications/live` and is told, with the single word
+`changed`, when something has arrived for the person it belongs to. Nothing else
+travels over it: the browser then asks the ordinary signed-in routes, so no
+notification is ever carried by the socket.
+
+Know these before relying on it:
+
+- **Vercel only.** `upgradeWebSocket` from `@vercel/functions` needs Vercel's
+  runtime and Fluid Compute (on by default for projects created after
+  23 April 2025). Under `next dev` or `next start` the route answers 501 or the
+  handshake fails, the page stops asking after a few tries, and the timer below
+  carries on alone. Vercel's WebSocket support is a public beta, so the API can
+  change; the package is pinned by `package-lock.json`.
+- **A push can miss.** A browser's socket sits on one server instance and a
+  notification can be written by another. The announcement
+  (`src/lib/live/notification-bus.ts`) only reaches sockets on the same
+  instance, so the page also checks every 60 seconds while the tab is visible
+  and every time it (re)connects. A miss costs up to a minute, never a
+  notification. Delivering across instances means a shared store such as Redis
+  behind `announceArrival` and `subscribeToNotifications`.
+- **Every socket ends.** Vercel closes one when its function reaches its
+  maximum duration (300 seconds by default). The page reconnects with a
+  backoff (`src/features/notifications/reconnect.ts`).
+- **Only visible tabs hold one.** An open socket keeps its instance's memory
+  billable, so a hidden tab closes it and reconnects when it is shown again.
+
+To try it before shipping, run the app under Vercel's runtime with
+`vc dev` (Vercel CLI 54.14.2 or newer) after `vercel link` and
+`vercel env pull`, or use a preview deployment. Create a notification for the
+person who is signed in (finish a stage that hands them work) and the bell
+should change within a second or two.
+
 ## What this actually is
 
 The product is **a workflow engine, a personal work dashboard, and the

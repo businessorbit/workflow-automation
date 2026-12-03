@@ -18,6 +18,7 @@
  */
 
 import { AppShell } from '@/features/shell/app-shell'
+import { LiveNotifications } from '@/features/notifications/live-notifications'
 import { requireUser } from '@/lib/auth/dal'
 import { readSession } from '@/lib/auth/session'
 import { countUnreadNotifications } from '@/lib/db/repositories/notifications'
@@ -34,6 +35,8 @@ export default async function SignedInLayout({ children }: { children: React.Rea
 
   return (
     <AppShell user={user} unread={unread}>
+      <LiveNotifications />
+
       {/* Phones get a 16px gutter; the cap and gutters then grow with the
           screen, and past 120rem the whole column centres so an ultrawide
           monitor is not left with an empty right half. */}

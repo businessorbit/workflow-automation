@@ -11,10 +11,8 @@
  */
 
 import { nextIds } from '@/lib/ids/generate'
-import {
-  insertNotifications,
-  listSentReminderKeys,
-} from '@/lib/db/repositories/notifications'
+import { listSentReminderKeys } from '@/lib/db/repositories/notifications'
+import { storeNotifications } from './notify'
 import { listAllOpenTasks } from '@/lib/db/repositories/tasks'
 import { findInstancesByIds } from '@/lib/db/repositories/workflow-instances'
 import { planReminders } from './reminders'
@@ -58,7 +56,7 @@ export async function sendDueReminders(now: Date = new Date()): Promise<Reminder
       taskId: draft.taskId,
       createdAt: now,
     }))
-    await insertNotifications(notifications)
+    await storeNotifications(notifications)
   }
 
   return {

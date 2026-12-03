@@ -7,10 +7,8 @@
  */
 
 import { nextId, nextIds } from '@/lib/ids/generate'
-import {
-  insertNotifications,
-  markTaskNotificationsSettled,
-} from '@/lib/db/repositories/notifications'
+import { markTaskNotificationsSettled } from '@/lib/db/repositories/notifications'
+import { storeNotifications } from './notify'
 import { ACTIONABLE_KINDS, settlementsFor } from './settled-notifications'
 import { insertTasks, updateTask } from '@/lib/db/repositories/tasks'
 import { appendTimelineEvents } from '@/lib/db/repositories/timeline-events'
@@ -83,7 +81,7 @@ export async function persistStart(
   await insertInstance(instance)
   await insertTasks(tasks)
   await appendTimelineEvents(events)
-  await insertNotifications(notifications)
+  await storeNotifications(notifications)
 
   return instance
 }
@@ -103,7 +101,7 @@ export async function persistResult(
   await replaceInstance({ ...result.instance, updatedAt: now })
   await insertTasks(tasks)
   await appendTimelineEvents(events)
-  await insertNotifications(notifications)
+  await storeNotifications(notifications)
 
   // After inserting, so a reassignment's own "assigned to you" is kept for
   // the person it now names and nobody else.
