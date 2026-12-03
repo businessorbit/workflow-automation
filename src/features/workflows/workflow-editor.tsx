@@ -15,6 +15,7 @@ import { DURATION, EASE } from '@/features/ui/motion'
 import { IconButton, Pill, buttonClass } from '@/features/ui/primitives'
 import { useActionState, useMemo, useState } from 'react'
 import { TEXT_LIMITS } from '@/lib/validation/bounds'
+import { describeRemoval, removeStageFrom, replaceStageIn, type StageList } from './stage-edits'
 import Link from 'next/link'
 import { StageForm } from './stage-form'
 import { useLeaveWarning } from './use-leave-warning'
@@ -31,6 +32,21 @@ const IDLE: BuilderState = { ok: null }
 
 /** Selection sentinel meaning "the last stage, whatever it turns out to be". */
 const LAST = Symbol('last stage')
+
+/** How many removals are remembered. Only the newest is ever offered at once. */
+const MAX_UNDOABLE = 20
+
+/** A removal that can be taken back: the stages before it, and the document after. */
+interface Removal {
+  /** In words, for the message: `the field "Deal value" from "Review"`. */
+  what: string
+  before: {
+    stages: StageDefinition[]
+    initialStageKey: string
+    selectedKey: string | typeof LAST
+  }
+  after: string
+}
 
 export interface RoleOption {
   roleId: string
@@ -129,14 +145,47 @@ export function WorkflowEditor({
     [name, stages, initialStageKey],
   )
 
-  const serialised = JSON.stringify({
-    name,
-    description,
-    projectId,
-    departmentId,
-    stages,
-    initialStageKey,
-  })
+  const serialise = (listed: StageDefinition[], initial: string) =>
+    JSON.stringify({
+      name,
+      description,
+      projectId,
+      departmentId,
+      stages: listed,
+      initialStageKey: initial,
+    })
+  const serialised = serialise(stages, initialStageKey)
+
+  /**
+   * Removals that can be taken back, newest last.
+   *
+   * Each remembers the stages as they were, and the document as it stood the
+   * moment after. Undo is offered only while the document still is exactly
+   * that: restoring a snapshot over later edits would quietly throw them away,
+   * so the moment anything else changes the offer goes, and nothing is lost
+   * by pressing it.
+   */
+  const [removals, setRemovals] = useState<Removal[]>([])
+  const lastRemoval = removals.at(-1)
+  const undoable = lastRemoval && lastRemoval.after === serialised ? lastRemoval : undefined
+
+  const rememberRemoval = (what: string, next: StageList) =>
+    setRemovals((current) => [
+      ...current.slice(-(MAX_UNDOABLE - 1)),
+      {
+        what,
+        before: { stages, initialStageKey, selectedKey },
+        after: serialise(next.stages, next.initialStageKey),
+      },
+    ])
+
+  const undoRemoval = () => {
+    if (!undoable) return
+    setStages(undoable.before.stages)
+    setInitialStageKey(undoable.before.initialStageKey)
+    setSelectedKey(undoable.before.selectedKey)
+    setRemovals((current) => current.slice(0, -1))
+  }
 
   /**
    * The document as the server last stored it, to tell whether what is on
@@ -173,26 +222,16 @@ export function WorkflowEditor({
   const problemsFor = (key: string) => problems.filter((problem) => problem.stageKey === key)
 
   const replaceStage = (index: number, next: StageDefinition) => {
-    const previousKey = stages[index].key
-    setStages((current) => {
-      const updated = current.map((candidate, i) => (i === index ? next : candidate))
-      // Renaming a key must carry every reference with it, or routing breaks.
-      if (next.key === previousKey) return updated
-      return updated.map((candidate) => ({
-        ...candidate,
-        nextStageKey: candidate.nextStageKey === previousKey ? next.key : candidate.nextStageKey,
-        rejectTargetStageKey:
-          candidate.rejectTargetStageKey === previousKey
-            ? next.key
-            : candidate.rejectTargetStageKey,
-        assignees: candidate.assignees.map((source) =>
-          source.mode === 'stage_assignee' && source.stageKey === previousKey
-            ? { ...source, stageKey: next.key }
-            : source,
-        ),
-      }))
-    })
-    if (initialStageKey === previousKey) setInitialStageKey(next.key)
+    const result = replaceStageIn(stages, initialStageKey, index, next)
+
+    // An edit that took something out of the stage can be taken back.
+    const gone = describeRemoval(stages[index], next)
+    if (gone) {
+      rememberRemoval(`${gone} from "${stages[index].name || stages[index].key}"`, result)
+    }
+
+    setStages(result.stages)
+    setInitialStageKey(result.initialStageKey)
   }
 
   const addStage = () => {
@@ -265,25 +304,12 @@ export function WorkflowEditor({
 
   const removeStage = (index: number) => {
     const removed = stages[index]
-    setStages((current) =>
-      current
-        .filter((_, i) => i !== index)
-        // Clear references rather than leaving them pointing at nothing.
-        .map((candidate) => ({
-          ...candidate,
-          nextStageKey: candidate.nextStageKey === removed.key ? null : candidate.nextStageKey,
-          rejectTargetStageKey:
-            candidate.rejectTargetStageKey === removed.key
-              ? undefined
-              : candidate.rejectTargetStageKey,
-          assignees: candidate.assignees.filter(
-            (source) => !(source.mode === 'stage_assignee' && source.stageKey === removed.key),
-          ),
-        })),
-    )
-    if (initialStageKey === removed.key) {
-      setInitialStageKey(stages.find((_, i) => i !== index)?.key ?? '')
-    }
+    const result = removeStageFrom(stages, initialStageKey, index)
+
+    rememberRemoval(`the stage "${removed.name || removed.key}"`, result)
+
+    setStages(result.stages)
+    setInitialStageKey(result.initialStageKey)
     if (selectedKey === removed.key) setSelectedKey(LAST)
   }
 
@@ -574,6 +600,22 @@ export function WorkflowEditor({
 
           {unsaved && !saving && !publishing ? (
             <span className="text-xs font-medium text-status-action">Unsaved changes</span>
+          ) : null}
+
+          {/* Right where the eye already is after pressing Remove, and gone
+              the moment anything else changes, so it can never undo more
+              than it says. */}
+          {undoable ? (
+            <span role="status" className="flex items-center gap-2 text-sm">
+              <span className="text-muted">Removed {undoable.what}.</span>
+              <button
+                type="button"
+                onClick={undoRemoval}
+                className="rounded-md px-1.5 py-0.5 font-semibold text-accent underline underline-offset-2 transition-ui hover:bg-accent-soft"
+              >
+                Undo
+              </button>
+            </span>
           ) : null}
 
           {status && status.ok !== null ? (
