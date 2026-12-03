@@ -20,6 +20,7 @@ import { OVERVIEW_SECTIONS, sectionContains } from './overview-sections'
 
 export function OverviewTabs() {
   const pathname = usePathname()
+  const current = OVERVIEW_SECTIONS.find((tab) => sectionContains(tab, pathname))
 
   return (
     <nav aria-label="Overview" className="mb-7">
@@ -44,6 +45,11 @@ export function OverviewTabs() {
           )
         })}
       </ul>
+
+      {/* What this view answers, in text. It was only a tooltip on each tab,
+          which a phone never shows, so the choice between four views was a
+          guess for exactly the people who cannot hover. */}
+      {current ? <p className="mt-2.5 text-sm text-muted">{current.answers}.</p> : null}
     </nav>
   )
 }

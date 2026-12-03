@@ -38,14 +38,26 @@ export function StatusBadge({
 
   return (
     <span className="flex items-center gap-2">
+      {/* The word beside the dot. A colour on its own, explained by a tooltip,
+          says nothing on a phone, and nothing at all to somebody who cannot
+          tell red from amber. */}
       {urgency && priority ? (
-        <span
-          title={`${humanise(priority)} priority`}
-          aria-label={`${humanise(priority)} priority`}
-          className={`size-1.5 shrink-0 rounded-full ${
-            urgency === 'overdue' ? 'bg-status-overdue' : 'bg-status-action'
-          }`}
-        />
+        <span className="flex items-center gap-1">
+          <span
+            aria-hidden
+            className={`size-1.5 shrink-0 rounded-full ${
+              urgency === 'overdue' ? 'bg-status-overdue' : 'bg-status-action'
+            }`}
+          />
+          <span
+            className={`text-xs font-medium ${
+              urgency === 'overdue' ? 'text-status-overdue' : 'text-status-action'
+            }`}
+          >
+            {humanise(priority)}
+            <span className="sr-only"> priority</span>
+          </span>
+        </span>
       ) : null}
       <Pill tone={STATUS_TONE[status]}>{humanise(status)}</Pill>
     </span>

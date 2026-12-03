@@ -7,9 +7,10 @@
  * in view, so the chart always uses its full height, and the top gridline says
  * what that is.
  *
- * Drawn from plain boxes rather than a chart library: there is nothing to
- * hover for that the title does not already say, and a table of the same
- * figures follows for assistive technology, since a chart cannot be read aloud.
+ * Drawn from plain boxes rather than a chart library. A bar's numbers are in a
+ * tooltip, which only a mouse reaches, so the same figures follow as a table
+ * under "Show the figures": for a phone, and for a screen reader, since a
+ * chart cannot be read aloud.
  */
 
 import type { ThroughputPoint } from '@/lib/workflow/metrics'
@@ -113,25 +114,36 @@ export function TrendChart({ points }: { points: ThroughputPoint[] }) {
         </div>
       </div>
 
-      <table className="sr-only">
-        <caption>Work started and finished by period</caption>
-        <thead>
-          <tr>
-            <th scope="col">Period</th>
-            <th scope="col">Started</th>
-            <th scope="col">Finished</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((point) => (
-            <tr key={point.start.toISOString()}>
-              <th scope="row">{label(point)}</th>
-              <td>{point.started}</td>
-              <td>{point.completed}</td>
+      {/* The figures behind the bars. They were only in a tooltip on each bar
+          and in a table hidden from everybody but a screen reader, so a phone
+          could see the shape and never the numbers. It opens on request: it
+          is a long list, and the chart is the answer most of the time. */}
+      <details className="mt-4 text-xs">
+        <summary className="cursor-pointer font-semibold text-muted transition-ui hover:text-foreground">
+          Show the figures
+        </summary>
+        <table className="mt-2 w-full tabular-nums">
+          <caption className="sr-only">Work started and finished by period</caption>
+          <thead>
+            <tr className="text-left text-subtle">
+              <th scope="col" className="py-1 pr-3 font-medium">Period</th>
+              <th scope="col" className="py-1 pr-3 text-right font-medium">Started</th>
+              <th scope="col" className="py-1 text-right font-medium">Finished</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {points.map((point) => (
+              <tr key={point.start.toISOString()}>
+                <th scope="row" className="py-1 pr-3 text-left font-normal text-muted">
+                  {label(point)}
+                </th>
+                <td className="py-1 pr-3 text-right">{point.started}</td>
+                <td className="py-1 text-right">{point.completed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   )
 }
