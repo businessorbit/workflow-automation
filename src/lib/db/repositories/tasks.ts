@@ -50,6 +50,25 @@ export async function listOpenTasksForUser(userId: UserId): Promise<Task[]> {
     .toArray()
 }
 
+/**
+ * Who holds every task that is still open, for counting and for handing over.
+ *
+ * Open here means work somebody still has to do: not finished, and not called
+ * off. `listOpenTasksForUser` counts called-off work as open because it feeds
+ * a page that shows it as such, which is wrong for "how much does this person
+ * still owe".
+ */
+export async function listOpenTaskAssignments(): Promise<
+  Pick<Task, 'taskId' | 'assignees'>[]
+> {
+  return (await tasks())
+    .find(
+      { status: { $nin: ['completed', 'cancelled'] } },
+      { projection: { _id: 0, taskId: 1, assignees: 1 } },
+    )
+    .toArray() as Promise<Pick<Task, 'taskId' | 'assignees'>[]>
+}
+
 export async function listCompletedTasksForUser(
   userId: UserId,
   limit = 50,

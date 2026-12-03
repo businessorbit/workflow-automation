@@ -26,6 +26,8 @@ import {
   PersonEditForm,
   PersonEditScope,
 } from '@/features/admin/person-edit'
+import { PersonDeactivate } from '@/features/admin/person-deactivate'
+import { countOpenByPerson, tasksPhrase } from '@/features/admin/deactivation'
 import { ProjectManager } from '@/features/admin/project-editor'
 import {
   createDepartmentAction,
@@ -45,20 +47,26 @@ import { listDepartments } from '@/lib/db/repositories/departments'
 import { listProjects } from '@/lib/db/repositories/projects'
 import { listRoles } from '@/lib/db/repositories/roles'
 import { listTeams } from '@/lib/db/repositories/teams'
+import { listOpenTaskAssignments } from '@/lib/db/repositories/tasks'
 import { listUsers } from '@/lib/db/repositories/users'
 import { listActiveTemplates } from '@/lib/db/repositories/workflow-templates'
 
 export default async function AdminPage() {
   const admin = await requireCapability('admin.manage_users')
 
-  const [users, roles, departments, teams, projects, templates] = await Promise.all([
-    listUsers(),
-    listRoles(),
-    listDepartments(),
-    listTeams(),
-    listProjects(),
-    listActiveTemplates(),
-  ])
+  const [users, roles, departments, teams, projects, templates, openAssignments] =
+    await Promise.all([
+      listUsers(),
+      listRoles(),
+      listDepartments(),
+      listTeams(),
+      listProjects(),
+      listActiveTemplates(),
+      listOpenTaskAssignments(),
+    ])
+
+  const openCounts = countOpenByPerson(openAssignments)
+  const activePeople = users.filter((user) => user.status === 'active')
 
   const holdersOf = (roleId: string) =>
     users.filter((user) => user.roleIds.includes(roleId as never))
@@ -122,6 +130,7 @@ export default async function AdminPage() {
                   .filter((holder) => holder.status === 'active')
                   .map((holder) => holder.name),
               }))
+              const openCount = openCounts.get(user.userId) ?? 0
 
               return (
                 <li key={user.userId} className="px-5 py-4">
@@ -141,6 +150,7 @@ export default async function AdminPage() {
                           </p>
                           <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">
                             {user.email} · {humanise(user.accessLevel)}
+                            {openCount > 0 ? ` · ${tasksPhrase(openCount)}` : ''}
                             {user.departmentId
                               ? ` · ${
                                   departments.find(
@@ -149,6 +159,20 @@ export default async function AdminPage() {
                                 }`
                               : ''}
                           </p>
+                          {/* Work already stranded on somebody who cannot sign in:
+                              the state this whole flow exists to prevent, and it
+                              may exist from before. Said, with the way out. */}
+                          {user.status === 'inactive' && openCount > 0 ? (
+                            <p className="mt-1 text-xs font-medium text-status-overdue">
+                              Deactivated, with {tasksPhrase(openCount)} nobody can act on.{' '}
+                              <Link
+                                href={`/team/${user.userId}`}
+                                className="underline underline-offset-2"
+                              >
+                                Move it from their page
+                              </Link>
+                            </p>
+                          ) : null}
                         </div>
 
                         <div className="min-w-0">
@@ -165,27 +189,32 @@ export default async function AdminPage() {
                           <PersonEditButton name={user.name} />
                           <PasswordReset userId={user.userId} userName={user.name} />
 
-                          <form action={toggleUserStatusAction}>
-                            <input type="hidden" name="userId" value={user.userId} />
-                            <input
-                              type="hidden"
-                              name="status"
-                              value={user.status === 'active' ? 'inactive' : 'active'}
+                          {/* Said in words, not a greyed button with a hover
+                              tooltip: a phone never shows the tooltip, and an
+                              administrator who removes themselves leaves nobody
+                              able to undo it. */}
+                          {user.userId === admin.userId ? (
+                            <span className="px-2.5 text-xs text-subtle">
+                              This is you, so you cannot deactivate yourself
+                            </span>
+                          ) : user.status === 'active' ? (
+                            <PersonDeactivate
+                              userId={user.userId}
+                              userName={user.name}
+                              openCount={openCount}
+                              candidates={activePeople
+                                .filter((person) => person.userId !== user.userId)
+                                .map((person) => ({ value: person.userId, label: person.name }))}
                             />
-                            {/* Said in words, not a greyed button with a hover
-                                tooltip: a phone never shows the tooltip, and an
-                                administrator who removes themselves leaves nobody
-                                able to undo it. */}
-                            {user.userId === admin.userId ? (
-                              <span className="px-2.5 text-xs text-subtle">
-                                This is you, so you cannot deactivate yourself
-                              </span>
-                            ) : (
+                          ) : (
+                            <form action={toggleUserStatusAction}>
+                              <input type="hidden" name="userId" value={user.userId} />
+                              <input type="hidden" name="status" value="active" />
                               <button type="submit" className={buttonClass('quiet', 'sm')}>
-                                {user.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                                Reactivate
                               </button>
-                            )}
-                          </form>
+                            </form>
+                          )}
 
                           <PersonDeleteButton />
                         </div>
