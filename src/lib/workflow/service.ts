@@ -254,7 +254,13 @@ export async function startWorkflow(params: {
   title: string
   projectId?: ProjectId
 }): Promise<
-  | { ok: true; instanceId: WorkflowInstanceId; firstTaskId?: TaskId }
+  | {
+      ok: true
+      instanceId: WorkflowInstanceId
+      firstTaskId?: TaskId
+      /** The stage that task belongs to, so a note can be filed against it. */
+      firstStageKey?: string
+    }
   | { ok: false; errors: { code: string; message: string; key?: string }[] }
 > {
   const template = await findLatestActiveTemplate(params.workflowId)
@@ -281,5 +287,10 @@ export async function startWorkflow(params: {
   const instance = await persistStart(outcome.result, now)
   const [first] = await listTasksForInstance(instance.instanceId)
 
-  return { ok: true, instanceId: instance.instanceId, firstTaskId: first?.taskId }
+  return {
+    ok: true,
+    instanceId: instance.instanceId,
+    firstTaskId: first?.taskId,
+    firstStageKey: first?.stageKey,
+  }
 }

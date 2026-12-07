@@ -37,6 +37,8 @@ interface Props {
   checklist: ChecklistItemState[]
   /** Whether each required file slot has been satisfied. */
   missingFiles: string[]
+  /** A revision needs its files again: last time's do not count towards it. */
+  isRevision?: boolean
   /** Where completing this sends the work, so the button can say so. */
   outcome: StageOutcome
   sendBack?: StageOutcome
@@ -59,6 +61,7 @@ export function TaskForm({
   fieldValues,
   checklist,
   missingFiles,
+  isRevision = false,
   outcome,
   sendBack,
 }: Props) {
@@ -277,7 +280,9 @@ export function TaskForm({
 
       {missingFiles.length > 0 ? (
         <p className="text-xs text-muted">
-          Still needed: {missingFiles.join(', ')}. Add using the files panel.
+          {isRevision
+            ? `Still needed: ${missingFiles.join(', ')}. Upload the revised version using the files panel; the earlier one does not count for this pass.`
+            : `Still needed: ${missingFiles.join(', ')}. Add using the files panel.`}
         </p>
       ) : null}
 

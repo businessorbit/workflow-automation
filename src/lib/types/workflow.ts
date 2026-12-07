@@ -37,6 +37,8 @@ export interface FieldDefinition {
   helpText?: string
   /** Choices for `select`. */
   options?: string[]
+  /** Where an empty field starts from: the same answer recorded at an earlier stage. */
+  prefillFrom?: { stageKey: string; fieldKey: string }
 }
 
 /** What may satisfy a file slot: an upload, a pasted link, or either. */

@@ -1,6 +1,7 @@
 import { buttonClass } from '@/features/ui/primitives'
 import Link from 'next/link'
 import { currentLandingPath } from '@/lib/auth/dal'
+import { logout } from '@/features/auth/actions'
 
 export default async function NoAccessPage() {
   const landing = await currentLandingPath()
@@ -19,6 +20,16 @@ export default async function NoAccessPage() {
         >
           Back to my work
         </Link>
+        {/* Somebody sent here with the wrong account had no way out but to
+            clear their cookies. */}
+        <form action={logout} className="mt-3">
+          <button
+            type="submit"
+            className="text-sm font-medium text-muted underline underline-offset-2 hover:text-foreground"
+          >
+            Sign in as someone else
+          </button>
+        </form>
       </div>
     </main>
   )

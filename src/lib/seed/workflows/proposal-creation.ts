@@ -223,7 +223,14 @@ export const PROPOSAL_CREATION_WORKFLOW: WorkflowTemplateSeed = {
       assignees: [{ mode: 'initiator' }],
       completionRule: 'any',
       fields: [
-        { key: 'recipient_email', label: 'Recipient email', type: 'email', required: true },
+        {
+          key: 'recipient_email',
+          label: 'Recipient email',
+          type: 'email',
+          required: true,
+          // The client's address was recorded at the first stage.
+          prefillFrom: { stageKey: 'proposal_request', fieldKey: 'contact_email' },
+        },
         { key: 'sent_at', label: 'Date and time sent', type: 'date', required: true },
         { key: 'dispatch_message', label: 'Message sent with the proposal', type: 'textarea', required: false },
         { key: 'dispatch_notes', label: 'Notes', type: 'textarea', required: false },

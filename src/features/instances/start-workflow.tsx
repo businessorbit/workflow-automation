@@ -9,7 +9,8 @@
  * submitted — so this form does not try to be that stage.
  */
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useKeptForm } from '@/features/ui/use-kept-form'
 import { TEXT_LIMITS } from '@/lib/validation/bounds'
 import { Button, Panel, controlClass, fieldClass } from '@/features/ui/primitives'
 import { NoWorkflowNotice } from '@/features/workflows/no-workflow-notice'
@@ -39,9 +40,16 @@ export function StartWorkflow({
   /** Whether this person may open Workflows, which decides who they are told to ask. */
   canBuild: boolean
 }) {
-  const [state, start, starting] = useActionState(startWorkflowAction, IDLE)
+  // A refusal keeps what was typed; a start that works leaves the page.
+  const { state, pending: starting, formProps } = useKeptForm(startWorkflowAction, IDLE)
   const [open, setOpen] = useState(false)
-  const [workflowId, setWorkflowId] = useState(workflows[0]?.workflowId ?? '')
+  // Nothing is chosen for them unless there is only one process to choose.
+  // The list is alphabetical, so defaulting to its first entry meant somebody
+  // who only typed a name quietly started Podcast Production.
+  const [workflowId, setWorkflowId] = useState(
+    workflows.length === 1 ? workflows[0].workflowId : '',
+  )
+  const [processError, setProcessError] = useState<string | null>(null)
   const [titleError, setTitleError] = useState<string | null>(null)
   const wrapper = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -101,20 +109,30 @@ export function StartWorkflow({
           className="absolute right-0 top-full z-20 mt-2 w-[min(26rem,calc(100vw-2rem))] shadow-float"
         >
       <form
-        action={start}
         noValidate
+        onChange={formProps.onChange}
         onSubmit={(event) => {
           // The browser's own "Please fill out this field" bubble is not the
           // way the rest of the product says things. Said here, beside the
           // field, and the field is focused so it can be fixed straight away.
-          const title = new FormData(event.currentTarget).get('title')
+          const form = event.currentTarget
+          const data = new FormData(form)
+          if (workflowId === '') {
+            event.preventDefault()
+            setProcessError('Choose which process this is for.')
+            form.querySelector<HTMLSelectElement>('select[name="workflowId"]')?.focus()
+            return
+          }
+          const title = data.get('title')
           if (typeof title !== 'string' || title.trim() === '') {
             event.preventDefault()
             setTitleError('Give this one a name so people can find it.')
-            event.currentTarget.querySelector<HTMLInputElement>('input[name="title"]')?.focus()
+            form.querySelector<HTMLInputElement>('input[name="title"]')?.focus()
             return
           }
+          setProcessError(null)
           setTitleError(null)
+          formProps.onSubmit(event)
         }}
         className="space-y-3 px-5 py-4"
       >
@@ -123,15 +141,30 @@ export function StartWorkflow({
           <select
             name="workflowId"
             value={workflowId}
-            onChange={(event) => setWorkflowId(event.target.value)}
-            className={`${controlClass} block w-full`}
+            onChange={(event) => {
+              setWorkflowId(event.target.value)
+              setProcessError(null)
+            }}
+            aria-invalid={processError ? true : undefined}
+            aria-describedby={processError ? 'start-process-error' : undefined}
+            className={`${controlClass} block w-full ${processError ? 'border-status-overdue' : ''}`}
           >
+            <option value="">Choose a process…</option>
             {workflows.map((workflow) => (
               <option key={workflow.workflowId} value={workflow.workflowId}>
                 {workflow.name}, {workflow.stageCount} {workflow.stageCount === 1 ? 'stage' : 'stages'}
               </option>
             ))}
           </select>
+          {processError ? (
+            <span
+              id="start-process-error"
+              role="alert"
+              className="block text-xs font-semibold text-status-overdue"
+            >
+              {processError}
+            </span>
+          ) : null}
         </label>
 
         <label className="block space-y-1">
@@ -155,6 +188,22 @@ export function StartWorkflow({
           >
             {titleError ??
               'How it will appear on everyone’s dashboard: the client, the episode, the vendor.'}
+          </span>
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-muted">
+            What do you need? <span className="font-normal text-subtle">(optional)</span>
+          </span>
+          <textarea
+            name="requirement"
+            rows={3}
+            maxLength={TEXT_LIMITS.comment}
+            placeholder="In your own words. The first stage asks for any details the process needs."
+            className={`${fieldClass} resize-y`}
+          />
+          <span className="block text-xs text-subtle">
+            Whoever picks this up will see it as the first comment.
           </span>
         </label>
 

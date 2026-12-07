@@ -12,6 +12,7 @@ import { listCommentsForInstance } from '@/lib/db/repositories/comments'
 import { listFilesForInstance } from '@/lib/db/repositories/files'
 import { listProjects } from '@/lib/db/repositories/projects'
 import { listTimelineForInstance } from '@/lib/db/repositories/timeline-events'
+import { latestChangeRequest } from './change-request'
 import { listRoles } from '@/lib/db/repositories/roles'
 import { listAllOpenTasks } from '@/lib/db/repositories/tasks'
 import { resolveActivation, resolveAssignees } from '@/lib/engine'
@@ -19,6 +20,7 @@ import { buildEngineContext } from '@/lib/workflow/engine-context'
 import { listUsers } from '@/lib/db/repositories/users'
 import { loadTaskContext } from '@/lib/workflow/service'
 import { canViewTask } from './visibility'
+import { withPrefill } from './prefill'
 import { buildProgress, whereTheRunIs, type StageProgress } from './progress'
 import {
   assignmentRecipients,
@@ -89,6 +91,8 @@ export interface StageOutcome {
 
 export interface TaskDetail {
   task: Task
+  /** What the form opens with: this task's own answers, then earlier work. */
+  formValues: Record<string, FieldValue>
   stage: StageDefinition
   projectName: string
   workflowName: string
@@ -117,6 +121,8 @@ export interface TaskDetail {
   canCancel: boolean
   /** Why this task is parked, taken from the hold that put it there. */
   heldReason?: string
+  /** Who sent this stage back and why, on a revision that is still open. */
+  changeRequest?: { byName: string; comment: string }
   assigneeNames: string[]
   assigneeIds: string[]
   /** How the stage is configured to pick people, for context when overriding. */
@@ -204,8 +210,19 @@ export async function getTaskDetail(
     }
   }
 
+  // Only a revision still being worked on carries its reason; once the pass is
+  // finished the request is history and the timeline already keeps it.
+  function openChangeRequest(): TaskDetail['changeRequest'] {
+    if (task.revisionRound <= 1 || task.completedAt) return undefined
+    const request = latestChangeRequest(timeline, task.activatedAt)
+    return request
+      ? { byName: nameOf(request.actorId), comment: request.comment }
+      : undefined
+  }
+
   return {
     task,
+    formValues: withPrefill(stage, task.fieldValues, tasks),
     stage,
     projectName:
       projects.find((project) => project.projectId === instance.projectId)?.name ??
@@ -239,6 +256,7 @@ export async function getTaskDetail(
             )
             .at(-1)?.comment
         : undefined,
+    changeRequest: openChangeRequest(),
     assigneeNames: task.assignees.map(nameOf),
     assigneeIds: [...task.assignees],
     assignmentSource: describeAssignment(stage, roles),

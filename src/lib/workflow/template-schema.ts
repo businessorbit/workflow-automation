@@ -75,6 +75,7 @@ const fieldSchema = z.object({
   required: z.boolean(),
   helpText: z.string().max(TEXT_LIMITS.helpText).optional(),
   options: z.array(z.string().max(TEXT_LIMITS.option)).max(50).optional(),
+  prefillFrom: z.object({ stageKey: key, fieldKey: key }).optional(),
 })
 
 const fileSchema = z.object({

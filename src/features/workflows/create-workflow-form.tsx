@@ -3,7 +3,7 @@
 /** Start a new workflow as a draft (spec §35). */
 
 import { buttonClass, controlClass } from '@/features/ui/primitives'
-import { useActionState } from 'react'
+import { useKeptForm } from '@/features/ui/use-kept-form'
 import { TEXT_LIMITS } from '@/lib/validation/bounds'
 import { createWorkflowAction, type BuilderState } from './actions'
 import type { ProjectOption } from './workflow-editor'
@@ -11,10 +11,12 @@ import type { ProjectOption } from './workflow-editor'
 const IDLE: BuilderState = { ok: null }
 
 export function CreateWorkflowForm({ projects }: { projects: ProjectOption[] }) {
-  const [state, create, creating] = useActionState(createWorkflowAction, IDLE)
+  // No reset on success: success redirects to the builder, so there is no form
+  // left to empty. On a refusal what was typed stays, and goes when edited.
+  const { state, pending: creating, formProps } = useKeptForm(createWorkflowAction, IDLE)
 
   return (
-    <form action={create} className="flex flex-wrap items-end gap-3 px-5 py-4">
+    <form {...formProps} className="flex flex-wrap items-end gap-3 px-5 py-4">
       <label className="flex flex-col gap-1 max-sm:w-full">
         <span className="text-xs font-medium text-muted">
           Name

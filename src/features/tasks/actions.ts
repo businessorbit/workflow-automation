@@ -5,9 +5,8 @@ import { requireCapability, requireUser } from '@/lib/auth/dal'
 import { isInvolved } from '@/lib/auth/involvement'
 import { tooLong } from '@/lib/validation/form-text'
 import { nextId } from '@/lib/ids/generate'
-import { insertComment } from '@/lib/db/repositories/comments'
+import { recordComment } from '@/lib/workflow/record-comment'
 import { insertFile, nextVersionForSlot } from '@/lib/db/repositories/files'
-import { appendTimelineEvents } from '@/lib/db/repositories/timeline-events'
 import {
   approveTask,
   attachFileToTask,
@@ -269,30 +268,13 @@ export async function addCommentAction(
     return refuse('not_assigned', 'You are not part of this workflow.')
   }
 
-  const now = new Date()
-  await insertComment({
-    commentId: await nextId('comment'),
+  await recordComment({
     instanceId: loaded.instance.instanceId,
     taskId,
     stageKey: loaded.task.stageKey,
     authorId: user.userId,
     body,
-    createdAt: now,
-    updatedAt: now,
   })
-
-  await appendTimelineEvents([
-    {
-      eventId: await nextId('timelineEvent'),
-      instanceId: loaded.instance.instanceId,
-      taskId,
-      stageKey: loaded.task.stageKey,
-      actorId: user.userId,
-      action: 'comment_added',
-      comment: body,
-      at: now,
-    },
-  ])
 
   revalidateTask(taskId)
   return { ok: true }

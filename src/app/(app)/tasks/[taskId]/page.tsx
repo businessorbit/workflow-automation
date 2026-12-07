@@ -106,6 +106,23 @@ export default async function TaskPage({ params }: PageProps<'/tasks/[taskId]'>)
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6 lg:col-start-1 lg:row-start-1">
+          {/* Why this came back, before anything else. It was only in the
+              activity log at the foot of the page, so the person revising
+              was told what to do but not what was wrong with the last try. */}
+          {detail.changeRequest ? (
+            <section
+              role="note"
+              className="rounded-2xl border border-status-waiting/40 bg-status-waiting-soft px-5 py-4"
+            >
+              <h2 className="text-sm font-semibold text-foreground">
+                {detail.changeRequest.byName} asked for changes
+              </h2>
+              <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                {detail.changeRequest.comment}
+              </p>
+            </section>
+          ) : null}
+
           {/* Instructions are for someone who still has to act. On finished or
               cancelled work they said "Approve it" above a note saying the
               stage was done. */}
@@ -162,9 +179,10 @@ export default async function TaskPage({ params }: PageProps<'/tasks/[taskId]'>)
               <TaskForm
                 taskId={task.taskId}
                 stage={stage}
-                fieldValues={task.fieldValues}
+                fieldValues={detail.formValues}
                 checklist={task.checklist}
                 missingFiles={missingFiles}
+                isRevision={task.revisionRound > 1}
               outcome={detail.outcome}
               sendBack={detail.sendBack}
               />

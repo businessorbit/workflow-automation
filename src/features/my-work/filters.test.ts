@@ -328,7 +328,11 @@ describe('late work is never hidden from the tab people land on', () => {
   it('leaves the other tabs as they were', () => {
     assert.equal(showsInView('overdue', 'upcoming'), false)
     assert.equal(showsInView('overdue', 'in_progress'), false)
-    assert.equal(showsInView('upcoming', 'needs_action'), false)
+    // Work due later is still work that is waiting on you, so it is on the
+    // tab everybody lands on; the Upcoming tab is the focused view of it.
+    assert.equal(showsInView('upcoming', 'needs_action'), true)
+    assert.equal(showsInView('upcoming', 'upcoming'), true)
+    assert.equal(showsInView('completed', 'needs_action'), false)
     assert.equal(showsInView('completed', 'all'), false)
     assert.equal(showsInView('overdue', 'all'), true)
   })
@@ -344,9 +348,9 @@ describe('tab badges', () => {
     completed: 6,
   }
 
-  it('count what the tab shows, so Needs action includes late work', () => {
+  it('count what the tab shows, so Needs action includes late and later work', () => {
     const tabs = tabCounts(buckets)
-    assert.equal(tabs.needs_action, 7)
+    assert.equal(tabs.needs_action, 11)
     assert.equal(tabs.overdue, 5)
   })
 

@@ -32,7 +32,7 @@ const EXPLANATIONS: Record<WorkBucket | 'all', { headline: string; detail: strin
   upcoming: {
     headline: 'Nothing scheduled',
     detail:
-      'Work assigned to you but not due until after today sits here, so today stays readable.',
+      'Work assigned to you but not due until after today. It also shows under Needs action, after what is late or due today; this tab is only for looking ahead.',
   },
   overdue: {
     headline: 'Nothing is late',

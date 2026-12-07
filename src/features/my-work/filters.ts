@@ -48,9 +48,16 @@ export interface MyWorkFilters {
  * the one already passed. "Overdue" still exists as the focused view of
  * only what is late. Buckets themselves are untouched: the Overview's
  * overdue count and the Board's red flags read them and stay correct.
+ *
+ * The same goes for work due after today. A task only exists once its stage
+ * has been reached, so everything not yet started is already waiting on its
+ * person. Hiding it behind "Upcoming" left the landing tab saying "Nothing
+ * needs you right now" to somebody whose stage had just been handed to them.
+ * It shows on "Needs action" too, after what is late or due today because of
+ * the default sort, and "Upcoming" remains as the view of only what is later.
  */
 export const VIEW_BUCKETS: Record<WorkBucket, readonly WorkBucket[]> = {
-  needs_action: ['overdue', 'needs_action'],
+  needs_action: ['overdue', 'needs_action', 'upcoming'],
   in_progress: ['in_progress'],
   waiting: ['waiting'],
   upcoming: ['upcoming'],
